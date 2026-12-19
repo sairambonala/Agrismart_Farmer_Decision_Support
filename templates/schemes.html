@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block head %}
+<title>{{ text.schemes }}</title>
+<style>
+:root{--green:#174a32;--lime:#b7db78;--ink:#1c3027;--muted:#617268;--paper:#f4f7ef;--line:#dce6d8}
+body.schemes-page{margin:0;background:var(--paper);color:var(--ink);font-family:Inter,"Segoe UI",sans-serif}
+.schemes-hero{padding:76px 24px 48px;background:linear-gradient(120deg,#103c2a,#2f7047);color:#fff}
+.schemes-hero-inner,.schemes-main{max-width:1180px;margin:auto}
+.eyebrow{margin:0 0 10px;text-transform:uppercase;letter-spacing:.14em;font-size:.76rem;font-weight:800;color:#c9e5a0}
+.schemes-hero h1{margin:0;font-size:clamp(2rem,4vw,3.25rem);line-height:1.1}
+.schemes-hero p{max-width:760px;line-height:1.65;color:#e0ecdf}
+.notice{margin-top:22px;padding:14px 16px;border:1px solid #ffffff40;border-radius:12px;background:#ffffff12;font-size:.92rem}
+.schemes-main{padding:32px 24px 72px}
+.scheme-tools{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0 32px}
+.scheme-tools input,.scheme-tools select{min-height:46px;border:1px solid var(--line);border-radius:10px;padding:0 14px;background:white;color:var(--ink);font:inherit}
+.scheme-tools input{flex:1;min-width:220px}
+.scheme-tools select{min-width:190px}
+.section-head{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:34px 0 16px}
+.section-head h2{margin:0;color:var(--green);font-size:1.65rem}
+.section-head span{color:var(--muted);font-size:.92rem}
+.scheme-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.scheme-card{display:flex;flex-direction:column;padding:22px;border:1px solid var(--line);border-radius:16px;background:#fff;box-shadow:0 8px 24px #163f2410}
+.scheme-card[hidden]{display:none}
+.scheme-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.scheme-card h3{margin:0;color:var(--green);font-size:1.2rem}
+.scheme-tag{flex:none;padding:6px 9px;border-radius:999px;background:#edf5e5;color:#386038;font-size:.72rem;font-weight:700}
+.scheme-card .overview{color:#34483d;line-height:1.58;margin:14px 0}
+.scheme-facts{display:grid;gap:12px;margin:0 0 18px}
+.scheme-facts dt{margin-bottom:3px;color:#305e40;font-weight:800;font-size:.9rem}
+.scheme-facts dd{margin:0;color:#506158;line-height:1.55;font-size:.92rem}
+.scheme-link{display:inline-flex;align-items:center;justify-content:center;align-self:flex-start;margin-top:auto;padding:11px 15px;border-radius:999px;background:#22814d;color:#fff;text-decoration:none;font-weight:750}
+.scheme-link:hover{background:#17663b}
+.empty-state{display:none;color:var(--muted);padding:18px 0}
+.scheme-footer{margin:28px 0 0;padding:16px;border-radius:12px;background:#e8efe4;color:#4d5f53;font-size:.9rem;line-height:1.6}
+.global-translator{position:fixed;top:14px;right:16px;z-index:1000;display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid #ffffff40;border-radius:12px;background:#123d2ee8;color:#fff;box-shadow:0 5px 18px #0002}
+.global-translator label{font-size:.8rem}
+.global-translator select{max-width:150px;border:0;background:transparent;color:#fff;font:inherit;cursor:pointer}
+.global-translator option{color:#163c2a}
+.visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:760px){.scheme-grid{grid-template-columns:1fr}.schemes-hero{padding-top:82px}.section-head{align-items:flex-start;flex-direction:column}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="schemes-page">
+  <header class="schemes-hero">
+    <div class="schemes-hero-inner">
+      <p class="eyebrow">Farmer support • India</p>
+      <h1>{{ text.schemes }}</h1>
+      <p>Understand what each programme offers, who may qualify, and where to check or apply. The links below go to government portals and official scheme information.</p>
+      <div class="notice"><strong>Current status:</strong> Enrolment windows, notified crops, funding and eligibility can change by state and season. Use the official portal or your local agriculture office to confirm that applications are open and that you qualify.</div>
+    </div>
+  </header>
+
+  <main class="schemes-main">
+    <div class="scheme-tools" role="search">
+      <label class="visually-hidden" for="scheme-search">Search schemes</label>
+      <input id="scheme-search" type="search" placeholder="Search by scheme, benefit, or category…">
+      <label class="visually-hidden" for="scheme-filter">Filter schemes</label>
+      <select id="scheme-filter">
+        <option value="all">All programmes</option>
+        <option value="central">Central government</option>
+        <option value="andhra-pradesh">Andhra Pradesh</option>
+        <option value="telangana">Telangana</option>
+      </select>
+    </div>
+
+    <section class="scheme-section" data-section="central">
+      <div class="section-head"><h2>{{ text.central_schemes }}</h2><span>{{ central_schemes|length }} programmes</span></div>
+      <div class="scheme-grid">
+        {% for scheme in central_schemes %}
+        <article class="scheme-card" data-scope="central" data-search="{{ (scheme.name ~ ' ' ~ scheme.category ~ ' ' ~ scheme.overview ~ ' ' ~ scheme.eligibility)|lower }}">
+          <div class="scheme-top"><h3>{{ scheme.name }}</h3><span class="scheme-tag">{{ scheme.category }}</span></div>
+          <p class="overview">{{ scheme.overview }}</p>
+          <dl class="scheme-facts">
+            <div><dt>Who may qualify</dt><dd>{{ scheme.eligibility }}</dd></div>
+            <div><dt>What it provides</dt><dd>{{ scheme.benefits }}</dd></div>
+            <div><dt>How to check or apply</dt><dd>{{ scheme.how_to }}</dd></div>
+          </dl>
+          <a class="scheme-link" href="{{ scheme.url }}" target="_blank" rel="noopener noreferrer">{{ scheme.link_label }} ↗</a>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="scheme-section" data-section="state">
+      <div class="section-head"><h2>State programmes</h2><span>State-specific rules and application windows</span></div>
+      <div class="scheme-grid">
+        {% for scheme in state_schemes %}
+        <article class="scheme-card" data-scope="{{ scheme.state|lower|replace(' ', '-') }}" data-search="{{ (scheme.state ~ ' ' ~ scheme.name ~ ' ' ~ scheme.category ~ ' ' ~ scheme.overview ~ ' ' ~ scheme.eligibility)|lower }}">
+          <div class="scheme-top"><h3>{{ scheme.name }}</h3><span class="scheme-tag">{{ scheme.state }} · {{ scheme.category }}</span></div>
+          <p class="overview">{{ scheme.overview }}</p>
+          <dl class="scheme-facts">
+            <div><dt>Who may qualify</dt><dd>{{ scheme.eligibility }}</dd></div>
+            <div><dt>What it provides</dt><dd>{{ scheme.benefits }}</dd></div>
+            <div><dt>How to check or apply</dt><dd>{{ scheme.how_to }}</dd></div>
+          </dl>
+          <a class="scheme-link" href="{{ scheme.url }}" target="_blank" rel="noopener noreferrer">{{ scheme.link_label }} ↗</a>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+    <p class="empty-state" id="no-schemes">No schemes match that search. Try another name or choose a different filter.</p>
+    <p class="scheme-footer">This page is a guide, not an application or eligibility decision. Scheme descriptions are summaries; official guidelines and state notifications take precedence. Never share OTPs or pay an unofficial agent to secure a benefit.</p>
+  </main>
+</div>
+<script>
+(() => {
+  const search = document.getElementById('scheme-search');
+  const filter = document.getElementById('scheme-filter');
+  const cards = Array.from(document.querySelectorAll('.scheme-card'));
+  const empty = document.getElementById('no-schemes');
+  function updateCards() {
+    const term = search.value.trim().toLowerCase();
+    const scope = filter.value;
+    let shown = 0;
+    cards.forEach(card => {
+      const scopeMatch = scope === 'all' || card.dataset.scope === scope;
+      const textMatch = !term || card.dataset.search.includes(term);
+      card.hidden = !(scopeMatch && textMatch);
+      if (!card.hidden) shown += 1;
+    });
+    document.querySelectorAll('.scheme-section').forEach(section => {
+      section.hidden = !Array.from(section.querySelectorAll('.scheme-card')).some(card => !card.hidden);
+    });
+    empty.style.display = shown ? 'none' : 'block';
+  }
+  search.addEventListener('input', updateCards);
+  filter.addEventListener('change', updateCards);
+})();
+</script>
+{% endblock %}

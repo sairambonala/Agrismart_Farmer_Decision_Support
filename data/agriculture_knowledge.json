@@ -1,0 +1,473 @@
+[
+  {
+    "topic": "soil testing",
+    "question": "How do I test my soil?",
+    "examples": [
+      "soil sample testing",
+      "how to get soil tested",
+      "soil health card",
+      "what should I do before adding fertilizer",
+      "how can I know what nutrients my field needs"
+    ],
+    "answer": "Collect a representative soil sample from the field using the sampling instructions from your local soil-testing laboratory or agriculture office; avoid unusual spots such as compost heaps, field edges, and fertilizer bands. Ask for a crop-specific recommendation and keep the report with your field records. A Soil Health Card reports soil properties and can guide crop-based fertilizer and amendment decisions; follow the report rather than a blanket dose."
+  },
+  {
+    "topic": "soil fertility",
+    "question": "How can I improve soil fertility?",
+    "examples": [
+      "improve my soil",
+      "make soil more fertile",
+      "soil fertility improvement",
+      "my land is losing fertility",
+      "how to build healthy soil",
+      "increase organic matter in soil"
+    ],
+    "answer": "Start with a soil test, then match nutrients and amendments to the crop and field. Returning suitable crop residues, adding well-rotted compost or manure, including legumes in rotations, and keeping soil covered can help build soil organic matter over time. Avoid burning residues and avoid adding lime, gypsum, or micronutrients without a test-based need."
+  },
+  {
+    "topic": "soil pH",
+    "question": "Why does soil pH matter?",
+    "examples": [
+      "what is soil ph",
+      "acidic soil",
+      "alkaline soil",
+      "how to correct soil acidity",
+      "plants not absorbing nutrients",
+      "should I add lime to soil"
+    ],
+    "answer": "Soil pH affects nutrient availability and root growth, but leaf symptoms alone cannot reliably diagnose pH. Get the soil tested and use the lab's crop-specific recommendation before applying lime or other amendments. The needed material and rate depend on the measured pH, soil texture, and crop."
+  },
+  {
+    "topic": "fertilizer planning",
+    "question": "Which fertilizer should I use and how much?",
+    "examples": [
+      "best fertilizer for my crop",
+      "fertilizer dose",
+      "how much urea should I apply",
+      "what npk ratio is best",
+      "when should I apply fertilizer",
+      "fertilizer schedule for crops",
+      "my crop is yellow what fertilizer"
+    ],
+    "answer": "There is no single best fertilizer or safe dose for every crop and field. Use a soil-test-based recommendation for the crop, expected yield, soil, and irrigation situation; apply nutrients at the locally recommended stages and split doses where advised. Yellowing can have several causes, including water stress, roots, pests, or nutrient problems, so do not apply extra urea based on color alone."
+  },
+  {
+    "topic": "compost and manure",
+    "question": "How should I use compost or farmyard manure?",
+    "examples": [
+      "use compost on farm",
+      "farmyard manure",
+      "fym application",
+      "how to make compost",
+      "organic manure for crops",
+      "vermicompost use"
+    ],
+    "answer": "Use mature, well-decomposed compost or manure and incorporate it according to local crop guidance. Its nutrient content varies, so count it as part of the nutrient plan rather than assuming it replaces every crop's fertilizer requirement. Keep fresh manure away from seed and edible produce, and protect compost from runoff and contamination."
+  },
+  {
+    "topic": "irrigation scheduling",
+    "question": "How often should I irrigate my crop?",
+    "examples": [
+      "when should I water crops",
+      "how many days between irrigation",
+      "irrigation frequency",
+      "how much water does my crop need",
+      "should I irrigate today",
+      "water schedule for my field"
+    ],
+    "answer": "Irrigation frequency depends on crop and growth stage, soil texture and depth, weather, rainfall, and rooting. Check soil moisture in the active root zone and the local forecast, then irrigate to meet the crop's need without prolonged saturation. Share your crop, growth stage, soil type, and recent rain for more targeted guidance."
+  },
+  {
+    "topic": "irrigation methods",
+    "question": "Which irrigation method saves water?",
+    "examples": [
+      "drip or sprinkler",
+      "best irrigation system",
+      "water saving irrigation",
+      "how to reduce water use",
+      "micro irrigation",
+      "efficient way to water plants"
+    ],
+    "answer": "Drip or micro-irrigation can reduce conveyance and surface evaporation losses when designed, filtered, maintained, and scheduled correctly. Sprinklers may suit some crops and soils; surface methods can also work when fields are well levelled and managed. The best option depends on crop spacing, soil, slope, water quality, energy, and installation cost."
+  },
+  {
+    "topic": "waterlogging",
+    "question": "What should I do if my field is waterlogged?",
+    "examples": [
+      "standing water in field",
+      "too much rain on crops",
+      "roots are drowning",
+      "field flooded",
+      "how to prevent waterlogging",
+      "drain excess water"
+    ],
+    "answer": "First identify where the water is coming from and whether safe field outlets are available; clear blocked field drains where you are allowed to do so. Avoid working or driving on saturated soil, which can compact it. Do not cut drains that could harm neighbouring fields or wetlands. Check for crop-specific recovery advice with your local agriculture office or KVK."
+  },
+  {
+    "topic": "moisture conservation",
+    "question": "How can I conserve soil moisture?",
+    "examples": [
+      "save water in rainfed farming",
+      "drought crop management",
+      "soil dries quickly",
+      "mulch benefits",
+      "reduce evaporation from field",
+      "conserve rainwater"
+    ],
+    "answer": "Keep soil covered with suitable residues or mulch, control weeds before they compete strongly for water, and use field bunds or contour measures where locally suitable. Choose crop duration and planting time to match expected water availability. Practices depend on slope, soil, crop, and rainfall; avoid blocking safe drainage."
+  },
+  {
+    "topic": "crop rotation",
+    "question": "Why should I rotate crops?",
+    "examples": [
+      "what crop after harvest",
+      "same crop every year",
+      "crop rotation benefits",
+      "which crop should follow this crop",
+      "break pest cycle",
+      "legume rotation"
+    ],
+    "answer": "Rotating crops with different families can interrupt some pest, disease, and weed cycles and help diversify nutrient demand. Including a suitable legume may contribute nitrogen to the system, but the benefit depends on the legume, residues, and management. Choose the sequence based on local season, market, water, and disease history."
+  },
+  {
+    "topic": "seed selection",
+    "question": "How do I choose good seed?",
+    "examples": [
+      "certified seeds",
+      "seed germination test",
+      "which variety should I sow",
+      "seed treatment advice",
+      "poor seedling emergence",
+      "buy crop seed"
+    ],
+    "answer": "Use certified or otherwise trusted seed of a variety recommended for your district, sowing window, water situation, and intended market. Check the label, lot, expiry or validity, and germination information; store seed dry and cool. Follow official crop-specific guidance for any seed treatment and its safety instructions."
+  },
+  {
+    "topic": "crop planning",
+    "question": "Which crop should I grow this season?",
+    "examples": [
+      "best crop for my farm",
+      "what to sow now",
+      "crop suitable for my district",
+      "choose a crop for this season",
+      "which crop is profitable",
+      "crop calendar advice"
+    ],
+    "answer": "Crop choice depends on district and planting window, soil, reliable water, seed availability, expected costs, market access, and risk. Compare a few locally recommended options rather than relying on a single profit claim. Tell me your district, season, soil type, irrigation availability, and crops you can market; confirm the final choice with your local KVK or agriculture office."
+  },
+  {
+    "topic": "pest identification",
+    "question": "How do I identify a pest on my crop?",
+    "examples": [
+      "unknown insect in field",
+      "pest identification",
+      "leaves are damaged",
+      "what is eating my plant",
+      "how to diagnose crop pest",
+      "pest on my crop"
+    ],
+    "answer": "Inspect several plants, including both leaf surfaces, stems, growing points, and nearby weeds; note the crop, growth stage, number of affected plants, and whether damage is spreading. Look for the insect or its eggs, frass, webbing, or feeding pattern. A photo and crop name can help narrow possibilities, but confirm unfamiliar or severe cases with a KVK before treating."
+  },
+  {
+    "topic": "integrated pest management",
+    "question": "How should I control crop pests safely?",
+    "examples": [
+      "pest control methods",
+      "control insects without spraying",
+      "integrated pest management",
+      "when to spray pesticide",
+      "chemical for crop pest",
+      "reduce pesticide use"
+    ],
+    "answer": "Use integrated pest management: monitor the crop, correctly identify the pest, use prevention and cultural or mechanical controls, and protect beneficial organisms. Consider a pesticide only when local action thresholds and crop guidance justify it; use a product registered for that crop and pest, follow the label and protective measures, and observe the pre-harvest interval. I cannot safely name a chemical or dose without a confirmed crop-pest diagnosis and local label."
+  },
+  {
+    "topic": "aphids",
+    "question": "How can I manage aphids?",
+    "examples": [
+      "small green insects on leaves",
+      "aphid infestation",
+      "sticky leaves and ants",
+      "aphids on chilli",
+      "aphids on vegetables",
+      "control plant lice"
+    ],
+    "answer": "Check the underside of young leaves and shoots for clusters of aphids, curled growth, honeydew, and beneficial predators such as ladybirds. Remove heavily affected parts where practical, control nearby host weeds, and avoid unnecessary broad-spectrum sprays that kill natural enemies. For a spreading infestation, get crop-specific threshold and registered-control advice from your KVK."
+  },
+  {
+    "topic": "whiteflies",
+    "question": "How can I manage whiteflies?",
+    "examples": [
+      "tiny white insects fly from leaves",
+      "whitefly infestation",
+      "white flies on tomato",
+      "yellow leaves and white insects",
+      "whitefly control advice"
+    ],
+    "answer": "Gently disturb the plant and inspect leaf undersides for adult whiteflies, eggs, and immature stages; check for sticky honeydew and virus-like symptoms too. Remove badly infested leaves when practical, control alternate host weeds, and monitor regularly. Whiteflies can spread plant viruses, so confirm the crop and local management advice before using any pesticide."
+  },
+  {
+    "topic": "thrips",
+    "question": "How can I manage thrips?",
+    "examples": [
+      "silvery streaks on leaves",
+      "thrips damage",
+      "tiny insects in flowers",
+      "thrips on chilli",
+      "thrips control"
+    ],
+    "answer": "Thrips are small and often hide in flowers or folded new leaves. Look for silvery or bronzed feeding scars and black specks, and tap flowers over white paper to inspect insects. Remove badly affected weeds or plant debris when appropriate and use local monitoring and threshold guidance; symptoms can also have other causes."
+  },
+  {
+    "topic": "borers",
+    "question": "How do I check for stem or fruit borers?",
+    "examples": [
+      "holes in stem",
+      "frass near plant hole",
+      "larva inside fruit",
+      "shoots are wilting",
+      "borer insect",
+      "borer control"
+    ],
+    "answer": "Look for entry holes, frass, wilted shoots, damaged fruits, and larvae inside affected tissue; these signs vary by crop and borer species. Remove and destroy infested plant parts where recommended, inspect regularly, and use crop-specific pheromone or biological monitoring options if locally advised. Do not spray until the pest and crop are confirmed."
+  },
+  {
+    "topic": "common disease examples",
+    "question": "Name five common plant diseases.",
+    "examples": [
+      "which are the most commonly observed diseases in any crop",
+      "name any five plant diseases",
+      "list common crop diseases",
+      "give examples of plant diseases",
+      "what are some common diseases in crops",
+      "tell me five diseases across crops"
+    ],
+    "answer": "Five widely known crop-disease examples are: 1) rice blast in rice, 2) bacterial leaf blight in rice, 3) rust diseases in wheat, 4) early blight in tomato or potato, and 5) late blight in potato or tomato. This is an illustrative list, not a universal ranking—prevalence changes with crop, district, season, and weather. Tell me the crop and district for a more relevant list."
+  },
+  {
+    "topic": "disease identification",
+    "question": "How can I identify a plant disease?",
+    "examples": [
+      "what disease is on my leaves",
+      "yellow spots on crop",
+      "brown patches on leaf",
+      "plant has symptoms",
+      "diagnose sick crop",
+      "disease detector result"
+    ],
+    "answer": "Note the crop and variety, plant age, affected plant parts, pattern across the field, recent weather, irrigation, and whether symptoms are spreading. Spots, yellowing, and wilting can come from disease, insects, nutrient stress, water, or chemical injury, so an image alone may not confirm the cause. Use the Disease Detector as a screening aid and confirm serious cases with your KVK or agriculture officer before treatment."
+  },
+  {
+    "topic": "powdery mildew",
+    "question": "What does powdery mildew look like?",
+    "examples": [
+      "white powder on leaves",
+      "powdery mildew symptoms",
+      "white fungal coating on plant",
+      "mildew on cucurbits",
+      "powdery mildew treatment"
+    ],
+    "answer": "Powdery mildew often appears as white, powder-like patches on leaf surfaces or stems, but several problems can look similar. Improve airflow and avoid excessive nitrogen where appropriate, and remove badly affected debris according to crop guidance. Confirm the crop and disease before using a fungicide; product choice and timing are crop-specific."
+  },
+  {
+    "topic": "plant disease response",
+    "question": "What should I do when my crop looks diseased?",
+    "examples": [
+      "treat diseased plant",
+      "disease medicine",
+      "fungicide dose",
+      "crop disease spray",
+      "leaves have spots what to do",
+      "plant infection treatment"
+    ],
+    "answer": "Do not spray based only on a generic symptom or an AI label. Photograph clear symptoms, note the crop and stage, check how widely it is spreading, and avoid moving contaminated plant material or tools between fields. Confirm the cause with local agricultural extension; if a pesticide is recommended, use only a product registered for that crop and disease and follow its label."
+  },
+  {
+    "topic": "organic farming",
+    "question": "What is organic farming?",
+    "examples": [
+      "benefits of organic agriculture",
+      "farm without synthetic inputs",
+      "organic cultivation",
+      "is organic farming better",
+      "how to start organic"
+    ],
+    "answer": "Organic farming is a managed production system that follows defined standards and relies on ecological processes, crop rotations, and permitted inputs. It is not simply replacing every synthetic product with a homemade input; certification rules and transition periods may apply. Start with soil testing, locally suitable rotations, residue recycling, and the applicable certification requirements."
+  },
+  {
+    "topic": "farmer schemes",
+    "question": "Which government schemes can help farmers?",
+    "examples": [
+      "government support for farmers",
+      "farmer subsidy",
+      "PM Kisan eligibility",
+      "crop insurance scheme",
+      "PMFBY details",
+      "how to apply for farmer scheme",
+      "schemes in my state"
+    ],
+    "answer": "Scheme eligibility, enrollment windows, and benefits vary by scheme, state, and season. Open the Government Schemes section in this app for the current scheme summaries and official application links. Before sharing documents or paying anyone, verify the details on the linked government portal or through your local agriculture office."
+  },
+  {
+    "topic": "market prices",
+    "question": "How can I check today's crop prices?",
+    "examples": [
+      "mandi price today",
+      "market rate for my crop",
+      "cotton price per quintal",
+      "where to sell produce",
+      "price of tomato today",
+      "crop market rates"
+    ],
+    "answer": "Open Market Prices in this app and select the crop and market or region. Prices vary by variety, quality, arrivals, and date; check the report date and treat older reports as historical reference, not a guaranteed sale price. Compare with the local mandi or e-NAM before deciding where to sell."
+  },
+  {
+    "topic": "nearby markets",
+    "question": "How do I find a nearby market?",
+    "examples": [
+      "market near me",
+      "nearest mandi",
+      "where can I sell my crops",
+      "find markets nearby",
+      "market within my area"
+    ],
+    "answer": "Use Market Near Me in this app and allow location access or choose a search radius. Map listings can be incomplete and may include shops rather than regulated mandis, so confirm market hours, accepted crops, and trading arrangements before travelling."
+  },
+  {
+    "topic": "weather forecast",
+    "question": "How do I check weather for my village?",
+    "examples": [
+      "weather today",
+      "rain forecast for my farm",
+      "will it rain in my village",
+      "weather for my location",
+      "wind and temperature",
+      "weather update"
+    ],
+    "answer": "Open the Weather feature and share your location or enter the village or nearest town. Village readings may use a nearby model grid or town when an exact locality is unavailable; check the displayed location and update time. For urgent warnings and field operations, also check the India Meteorological Department's local forecast."
+  },
+  {
+    "topic": "farmer calendar",
+    "question": "What should I do on my farm this month?",
+    "examples": [
+      "farmer calendar",
+      "when to sow",
+      "crop sowing and harvest dates",
+      "farm work this month",
+      "seasonal crop plan",
+      "planting calendar"
+    ],
+    "answer": "Select your state in the Farmer Calendar to see indicative sowing, planting, harvest windows, and field tasks. Dates can vary within a state with district, rainfall, irrigation, and elevation, so confirm the variety and exact timing with your local KVK."
+  },
+  {
+    "topic": "soil information",
+    "question": "Which crops suit my soil type?",
+    "examples": [
+      "best crop for black soil",
+      "soil type crop suitability",
+      "soil guide",
+      "what grows in red soil",
+      "soil information for farming",
+      "my soil is sandy"
+    ],
+    "answer": "Crop suitability depends on the soil profile, drainage, pH, rainfall, temperature, and available irrigation—not soil name alone. Use the Soil Information feature for general strengths and management practices, then combine it with a soil test and local crop recommendations. Tell me your district, soil type, and water availability for a more relevant comparison."
+  },
+  {
+    "topic": "chatbot scope",
+    "question": "What can you help me with?",
+    "examples": [
+      "what can you do",
+      "how can you help",
+      "what topics do you know",
+      "are you an agriculture chatbot",
+      "help me use this app"
+    ],
+    "answer": "I can help with general crop planning, soil health, irrigation, nutrient management, pest and disease screening, seasonal farm tasks, schemes, weather, and market-price features. For tailored advice, include your crop, growth stage, district, soil or water situation, and observed symptoms. I will ask when I do not have enough information rather than guess a precise dose or diagnosis."
+  },
+  {
+    "topic": "irrigation growth stages",
+    "question": "When are crop water needs highest?",
+    "examples": [
+      "critical irrigation stages",
+      "which crop stage needs more water",
+      "when should I irrigate after sowing",
+      "water needs by growth stage",
+      "irrigate during flowering",
+      "crop water stress at flowering"
+    ],
+    "answer": "Water demand changes with crop and stage. Establishment, flowering, fruit or grain set, and grain filling are often sensitive periods, but the critical stages differ by crop and variety. Check root-zone moisture and rainfall, and avoid both stress at sensitive stages and prolonged saturation. Tell me the crop, growth stage, soil type, and recent rain for targeted guidance; use the local crop package for exact timing and depth."
+  },
+  {
+    "topic": "drip irrigation care",
+    "question": "How do I maintain drip irrigation?",
+    "examples": [
+      "drip irrigation maintenance",
+      "emitters are blocked",
+      "clean drip filter",
+      "drip lines not working evenly",
+      "maintain micro irrigation system",
+      "flush irrigation pipes"
+    ],
+    "answer": "Check filters and pressure regularly, flush lateral lines as recommended by the system supplier, inspect for leaks and blocked emitters, and compare discharge at the beginning and end of lines. Keep fertilizer injection equipment compatible with the system and prevent backflow into water sources. Follow the manufacturer’s safety instructions; repair uneven flow before changing irrigation duration."
+  },
+  {
+    "topic": "irrigation after rain",
+    "question": "Should I irrigate after rainfall?",
+    "examples": [
+      "rain fell should I water crops",
+      "irrigate after rain",
+      "how much rain is enough for irrigation",
+      "skip irrigation after shower",
+      "soil still wet should I irrigate"
+    ],
+    "answer": "Do not irrigate by calendar alone after rain. Check moisture through the active root zone, the crop’s stage, soil drainage, and the local forecast; a brief shower may wet only the surface, while heavy rain may leave the root zone saturated. Delay irrigation if the soil is already wet enough and keep safe drainage open."
+  },
+  {
+    "topic": "crop water stress",
+    "question": "How can I reduce crop water stress?",
+    "examples": [
+      "crop wilting in heat",
+      "plants stressed by drought",
+      "save crops in dry weather",
+      "water shortage crop advice",
+      "heat stress in field"
+    ],
+    "answer": "First check whether the root zone is actually dry; wilting can also result from waterlogging, root injury, salinity, or disease. Prioritize water for locally identified sensitive crop stages, control weeds, repair leaks, and use suitable mulch or efficient irrigation where practical. Avoid severe pruning or fertilizer application during acute stress; ask your local extension officer for crop-specific drought measures."
+  },
+  {
+    "topic": "crop disease prevention",
+    "question": "How can I prevent plant diseases?",
+    "examples": [
+      "prevent crop disease",
+      "stop fungal disease spreading",
+      "reduce plant infections",
+      "disease prevention in crops",
+      "how to avoid leaf disease"
+    ],
+    "answer": "Use healthy seed or planting material and locally recommended resistant varieties; rotate crop families where practical, manage volunteers and infected residues safely, space plants for airflow, and avoid prolonged leaf wetness when the crop system allows. Scout regularly and identify the crop and likely cause before treatment. Do not use a pesticide solely from a generic symptom or AI label; follow local extension guidance and the registered product label."
+  },
+  {
+    "topic": "disease versus other crop stress",
+    "question": "Are yellow leaves always caused by disease?",
+    "examples": [
+      "yellow leaves disease or deficiency",
+      "spots might be nutrient problem",
+      "is wilting a disease",
+      "different causes of leaf symptoms",
+      "plants yellow after fertilizer"
+    ],
+    "answer": "No. Yellowing, spots, curling, and wilting can result from pathogens, insects, nutrient imbalance, drought, waterlogging, salinity, chemical injury, or normal ageing. Compare multiple plants and field patterns, inspect both leaf surfaces and roots where possible, note recent weather and farm inputs, and use soil or water tests when relevant. The leaf detector is a screening aid, not a definitive laboratory diagnosis."
+  },
+  {
+    "topic": "disease detector coverage",
+    "question": "What crops and diseases can the disease detector recognize?",
+    "examples": [
+      "disease detector supported crops",
+      "which leaf diseases can the app identify",
+      "what labels are in the plant disease model",
+      "does it detect every crop disease",
+      "can it detect my crop"
+    ],
+    "answer": "The bundled local model screens leaf images against a fixed set of 38 labels covering 14 crops, including healthy classes. It cannot identify every crop or every disease, and a high-confidence model label is not proof. Ask me for the supported labels by crop or open Disease Detector; if your crop is not covered or results are uncertain, use a local KVK or agriculture officer for confirmation."
+  }
+]

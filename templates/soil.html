@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block head %}
+<title>{{ text.soil }}</title>
+<style>
+body.soil-page{min-height:100vh;background:#163522 url("{{ url_for('static', filename='images/soil_bg.png') }}") center/cover fixed;color:#f7f8f4;font-family:Inter,"Segoe UI",sans-serif}
+.soil-overlay{min-height:100vh;padding:82px 18px 40px;background:linear-gradient(120deg,#092018d9,#112d1dc2)}
+.soil-container{width:100%;max-width:1080px;margin:auto;padding:clamp(20px,4vw,38px);border:1px solid #ffffff38;border-radius:25px;background:#172b21e8;box-shadow:0 25px 60px #0006;backdrop-filter:blur(12px)}
+.soil-header{text-align:center;max-width:760px;margin:0 auto 25px}
+.soil-header h1{margin:0;color:#91e0a6;font-size:clamp(1.8rem,4vw,2.7rem)}
+.soil-header p{margin:10px 0 0;color:#e0eae0;line-height:1.65}
+.soil-picker{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end;max-width:800px;margin:0 auto 22px}
+.soil-picker label{display:grid;gap:7px;color:#e5f0e5;font-size:.92rem;font-weight:650}
+.soil-picker select{width:100%;min-height:48px;border:1px solid #cee1ce;border-radius:12px;padding:0 13px;background:#fff;color:#183527;font:inherit}
+.soil-content[hidden]{display:none}
+.soil-overview{padding:20px;border:1px solid #8fd59d55;border-radius:17px;background:#2e654432;margin-bottom:16px}
+.soil-category{display:inline-flex;padding:5px 10px;border-radius:999px;background:#ffffff18;color:#c6efcb;font-size:.78rem;font-weight:750}
+.soil-overview p{margin:12px 0 0;color:#e6eee5;line-height:1.7}
+.soil-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.soil-card{padding:17px;border:1px solid #ffffff2b;border-left:4px solid #59d17e;border-radius:14px;background:#ffffff0c}
+.soil-card h3{margin:0 0 9px;color:#a7e8b2;font-size:1rem}
+.soil-card p{margin:0;color:#e4ece2;line-height:1.65}
+.soil-card ul{margin:0;padding-left:20px;color:#e4ece2;line-height:1.7}
+.soil-card li+li{margin-top:4px}
+.soil-wide{grid-column:1/-1}
+.soil-status{min-height:25px;margin:12px auto;color:#d8e6d6;text-align:center;line-height:1.5}
+.soil-status[data-kind="error"]{color:#ffd0c6}
+.soil-advisory{margin:20px 0 0;padding:14px 16px;border-radius:13px;background:#f2d78a18;color:#ffebbb;line-height:1.65;font-size:.89rem}
+.soil-sources{margin-top:14px;color:#d4e0d1;font-size:.82rem;line-height:1.6}
+.soil-sources a{color:#b7e7bd;text-underline-offset:3px}
+@media(max-width:640px){.soil-overlay{padding:75px 10px 26px}.soil-picker,.soil-grid{grid-template-columns:1fr}.soil-wide{grid-column:auto}}
+</style>
+{% endblock %}
+{% block content %}
+<main class="soil-overlay">
+  <section class="soil-container" aria-labelledby="soil-title">
+    <header class="soil-header">
+      <h1 id="soil-title">🌱 {{ text.soil_title }}</h1>
+      <p>Choose a soil texture, a major Indian soil group, or a soil condition. Each profile explains how it behaves, likely strengths and constraints, crop examples, and practical water and field management.</p>
+    </header>
+
+    <div class="soil-picker">
+      <label for="soilSelect">{{ text.select_soil }}
+        <select id="soilSelect" aria-controls="soilResult">
+          <option value="" disabled>{{ text.select_soil }}</option>
+          {% for category in ["Texture class", "Indian soil group", "Problem soil / condition"] %}
+          <optgroup label="{{ category }}">
+            {% for profile in soil_profiles if profile.category == category %}
+            <option value="{{ profile.soil_type }}">{{ profile.soil_type }}</option>
+            {% endfor %}
+          </optgroup>
+          {% endfor %}
+        </select>
+      </label>
+    </div>
+
+    <p id="soilStatus" class="soil-status" role="status" aria-live="polite">{{ text.loading_soil }}</p>
+    <div id="soilResult" class="soil-content" aria-live="polite" hidden></div>
+
+    <p class="soil-advisory">{{ text.soil_test_note }}</p>
+    <p class="soil-sources">General guidance informed by <a href="https://www.icar.gov.in/sites/default/files/2025-11/ICAR%20Transforming%202022_for%20web.pdf" target="_blank" rel="noopener noreferrer">ICAR soil resources</a>, the <a href="https://soilhealth.dac.gov.in/" target="_blank" rel="noopener noreferrer">Soil Health Card programme</a>, and <a href="https://www.fao.org/4/a0072e/a0072e07.htm" target="_blank" rel="noopener noreferrer">FAO guidance on soil texture and water management</a>. Soil names and examples are broad guides, not a field-specific fertilizer prescription.</p>
+  </section>
+</main>
+<script>
+window.soilPageText = {
+  loading: {{ text.loading_soil|tojson }},
+  description: {{ text.soil_description|tojson }},
+  signs: {{ text.soil_signs|tojson }},
+  advantages: {{ text.advantages|tojson }},
+  limitations: {{ text.limitations|tojson }},
+  crops: {{ text.best_crops|tojson }},
+  water: {{ text.soil_water|tojson }},
+  nutrients: {{ text.fertilizer_tips|tojson }},
+  practices: {{ text.soil_practices|tojson }},
+  pests: {{ text.pest_management|tojson }},
+  error: {{ text.error_loading_soil|tojson }}
+};
+</script>
+<script src="{{ url_for('static', filename='js/soil.js') }}?v=2" defer></script>
+{% endblock %}

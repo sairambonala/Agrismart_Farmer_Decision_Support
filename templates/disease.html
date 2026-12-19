@@ -1,0 +1,261 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>{{ text.disease }}</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:'Poppins',sans-serif;
+}
+
+body{
+min-height:100vh;
+background:url("{{ url_for('static', filename='images/soil.jpg') }}") no-repeat center center / cover;
+background-attachment:fixed;
+color:#fff;
+}
+
+.overlay{
+min-height:100vh;
+background:rgba(0,0,0,0.45);
+display:flex;
+justify-content:center;
+align-items:center;
+padding:40px 20px;
+}
+
+.dashboard-box{
+width:100%;
+max-width:900px;
+background:rgba(255,255,255,0.15);
+backdrop-filter:blur(14px);
+border-radius:30px;
+padding:35px;
+box-shadow:0 20px 45px rgba(0,0,0,0.5);
+}
+
+h2{
+text-align:center;
+color:#2ecc71;
+margin-bottom:30px;
+font-size:2rem;
+}
+
+.form-box{
+display:flex;
+flex-direction:column;
+align-items:center;
+gap:15px;
+}
+
+.upload-form{width:100%;}
+.upload-controls{width:100%;max-width:640px;display:flex;flex-direction:column;gap:14px;align-items:stretch;}
+.file-row{display:grid;grid-template-columns:minmax(0,1fr) 180px;gap:14px;width:100%;align-items:stretch;}
+.upload-controls input[type="file"]{width:100%;max-width:none;height:48px;padding:10px;}
+.file-row button{height:48px;padding:0 12px;white-space:nowrap;}
+.action-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;width:100%;align-items:stretch;}
+.action-row button{width:100%;height:52px;padding:0 12px;white-space:nowrap;}
+#imagePreview{display:none;max-width:min(100%,360px);max-height:320px;object-fit:contain;border-radius:15px;box-shadow:0 8px 25px rgba(0,0,0,.4);}
+
+input[type="file"]{
+padding:10px;
+background:#fff;
+border-radius:12px;
+width:100%;
+max-width:320px;
+}
+
+button{
+padding:12px 30px;
+border:none;
+border-radius:30px;
+background:linear-gradient(135deg,#2ecc71,#27ae60);
+color:#fff;
+font-weight:600;
+cursor:pointer;
+transition:0.3s;
+}
+
+button:hover{
+transform:scale(1.05);
+}
+
+#cameraStream{
+display:none;
+border-radius:15px;
+margin-top:15px;
+box-shadow:0 8px 25px rgba(0,0,0,0.4);
+}
+
+.result{
+margin-top:35px;
+background:rgba(0,0,0,0.45);
+padding:25px;
+border-radius:25px;
+text-align:center;
+}
+
+.result img{
+max-width:320px;
+border-radius:18px;
+margin-top:15px;
+box-shadow:0 10px 25px rgba(0,0,0,0.5);
+}
+
+.solution{
+margin-top:20px;
+background:rgba(46,204,113,0.15);
+padding:18px;
+border-radius:18px;
+color:#b7ffb7;
+}
+
+
+.detector-intro,.model-note,.error-box{margin:14px auto;max-width:720px;padding:16px 18px;border-radius:16px;line-height:1.6;background:rgba(0,0,0,.36);}
+.detector-intro{border:1px solid rgba(46,204,113,.6);}
+.model-note{font-size:.92rem;color:#e6f5e9;}
+.error-box{background:rgba(130,20,20,.75);}
+.result h3{font-size:1.5rem;margin:8px 0 12px;}
+.result ul{text-align:left;display:inline-block;margin:12px auto;line-height:1.8;}
+.result-label{display:inline-block;border-radius:99px;padding:6px 14px;margin-bottom:8px;background:#247a45;font-weight:600;}
+.result-label.uncertain{background:#8a6723;}
+.photo-tips{max-width:720px;line-height:1.55;color:#f2f2f2;text-align:center;}
+.supported-crops{font-size:.9rem;color:#e1f7e6;}
+.button-row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;}
+#captureBtn:disabled{opacity:.65;cursor:wait;}
+
+</style>
+</head>
+
+<body>
+
+<div class="overlay">
+<div class="dashboard-box">
+<h2>🌱 {{ text.disease }}</h2>
+<div class="detector-intro">
+<strong>{{ translate("Multi-crop leaf disease screening") }}</strong><br>
+{{ translate("The local AI model checks 38 healthy-or-disease categories across 14 crops. It can only identify these supported labels. Other crops and diseases are outside its training classes and may be misclassified, so check uncertain results with an expert.") }}
+<p class="supported-crops"><strong>{{ translate("Supported crops") }}:</strong> Apple, blueberry, cherry, corn, grape, orange, peach, bell pepper, potato, raspberry, soybean, squash, strawberry, tomato.</p>
+</div>
+<details class="detector-intro">
+<summary>{{ translate("View supported disease labels") }} ({{ supported_diseases|length }})</summary>
+<ul>{% for item in supported_diseases %}<li>{{ item.crop }}: {{ item.condition }}</li>{% endfor %}</ul>
+</details>
+<div class="form-box">
+<form class="upload-form upload-controls" action="{{ url_for('disease') }}" method="POST" enctype="multipart/form-data">
+<div class="file-row">
+<input id="imageInput" type="file" name="image" accept="image/jpeg,image/png,image/webp,image/bmp" required>
+<button id="viewResultBtn" type="button">👁️ {{ translate("View Result") }}</button>
+</div>
+<div class="action-row">
+<button type="submit">🔍 {{ text.disease_btn }}</button>
+<button id="openCameraBtn" type="button">📷 {{ translate("Open Camera") }}</button>
+<button id="captureBtn" type="button" style="display:none;">📸 {{ translate("Capture & Detect") }}</button>
+</div>
+</form>
+<img id="imagePreview" alt="{{ translate('Uploaded image preview') }}">
+<video id="cameraStream" width="320" height="240" autoplay playsinline></video>
+<canvas id="canvas" style="display:none;"></canvas>
+<p class="photo-tips">{{ translate("Photo tips: use one leaf, fill most of the frame, focus on visible symptoms, use natural light, and avoid filters or motion blur.") }}</p>
+</div>
+{% if error %}<div class="error-box" role="alert">{{ translate(error) }}</div>{% endif %}
+{% if diagnosis %}
+<div class="result">
+{% if diagnosis.status == "uncertain" %}
+<span class="result-label uncertain">{{ translate("Uncertain result") }}</span>
+<h3>{{ translate("Could not confidently identify a supported condition") }}</h3>
+<p>{{ translate("The model's best match is shown as a candidate, not as a confirmed disease. Try a clearer close-up or consult a local agriculture expert.") }}</p>
+{% elif diagnosis.status == "healthy" %}
+<span class="result-label">{{ translate("Likely healthy") }}</span>
+<h3>🧪 {{ diagnosis.crop }}: {{ translate("Healthy") }}</h3>
+<p>🎯 {{ translate("Model score") }}: {{ diagnosis.confidence }}%</p>
+{% else %}
+<span class="result-label">{{ translate("Possible disease") }}</span>
+<h3>🧪 {{ diagnosis.crop }}: {{ diagnosis.condition }}</h3>
+<p>🎯 {{ translate("Model score") }}: {{ diagnosis.confidence }}%</p>
+{% endif %}
+<p>{{ translate("Top model matches (scores are not guaranteed probabilities)") }}:</p>
+<ul>{% for item in diagnosis.candidates %}<li>{{ item.crop }}: {{ item.condition }} — {{ item.score }}%</li>{% endfor %}</ul>
+{% if image %}<img alt="{{ translate('Uploaded leaf photo') }}" src="{{ url_for('static', filename=image) }}">{% endif %}
+<div class="solution">
+<p>{{ translate("This is an AI screening result, not a confirmed diagnosis. Similar symptoms can come from disease, pests, nutrient stress, or weather. Verify the crop and symptoms with your nearest Krishi Vigyan Kendra (KVK) before treatment.") }}</p>
+<a href="https://icar.org.in/en/krishi-vigyan-kendras" target="_blank" rel="noopener noreferrer" style="color:#b7ffd0;">{{ translate("Find an ICAR KVK") }} ↗</a>
+</div>
+</div>
+{% endif %}
+</div>
+</div>
+
+<script>
+const openCameraBtn=document.getElementById("openCameraBtn");
+const cameraStream=document.getElementById("cameraStream");
+const captureBtn=document.getElementById("captureBtn");
+const canvas=document.getElementById("canvas");
+const imageInput=document.getElementById("imageInput");
+const imagePreview=document.getElementById("imagePreview");
+let stream;
+
+imageInput.addEventListener("change",()=>{
+  const file=imageInput.files?.[0];
+  if(!file){imagePreview.removeAttribute("src");imagePreview.style.display="none";return;}
+  if(imagePreview.dataset.objectUrl) URL.revokeObjectURL(imagePreview.dataset.objectUrl);
+  const objectUrl=URL.createObjectURL(file);
+  imagePreview.dataset.objectUrl=objectUrl;
+  imagePreview.src=objectUrl;
+  imagePreview.style.display="block";
+});
+
+document.getElementById("viewResultBtn").addEventListener("click",()=>{
+  if(!imageInput.files?.[0]){imageInput.reportValidity();return;}
+  imagePreview.scrollIntoView({behavior:"smooth",block:"center"});
+});
+
+openCameraBtn.addEventListener("click",async()=>{
+  if(!navigator.mediaDevices?.getUserMedia){ alert("Camera access requires a supported browser on HTTPS or localhost."); return; }
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
+    cameraStream.srcObject=stream;
+    cameraStream.style.display="block";
+    captureBtn.style.display="inline-block";
+    openCameraBtn.disabled=true;
+  }catch(err){ alert("{{ translate('Camera access denied or not supported') }}"); }
+});
+
+captureBtn.addEventListener("click",()=>{
+  if(!cameraStream.videoWidth){ alert("Camera is still starting. Please wait a moment and try again."); return; }
+  captureBtn.disabled=true;
+  captureBtn.textContent="{{ translate('Analyzing photo…') }}";
+  canvas.width=cameraStream.videoWidth;
+  canvas.height=cameraStream.videoHeight;
+  canvas.getContext("2d").drawImage(cameraStream,0,0);
+  canvas.toBlob(async blob=>{
+    try{
+      if(!blob) throw new Error("Could not capture the photo.");
+      const formData=new FormData();formData.append("image",blob,"camera-capture.jpg");
+      const response=await fetch("{{ url_for('disease') }}",{method:"POST",body:formData});
+      if(!response.ok) throw new Error("Detection failed. Please try another image.");
+      if(stream) stream.getTracks().forEach(track=>track.stop());
+      document.open();document.write(await response.text());document.close();
+    }catch(err){
+      alert(err.message || "{{ translate('Detection failed') }}");
+      captureBtn.disabled=false;captureBtn.textContent="📸 {{ translate('Capture & Detect') }}";
+    }
+  },"image/jpeg",0.92);
+});
+</script>
+
+</body>
+</html>
+
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block head %}
+<style>
+body.welcome-page { min-height:100vh; display:grid; place-items:center; color:#fff; background:linear-gradient(110deg,rgba(9,35,24,.75),rgba(9,35,24,.18)),url("{{ url_for('static', filename='images/farmer_background.jpg') }}") center/cover fixed; }
+.welcome-box { width:min(92vw,490px); padding:42px; border-radius:24px; text-align:center; background:rgba(10,35,24,.74); box-shadow:0 18px 60px #0005; }
+.welcome-box h1 { margin:0 0 10px; font-size:clamp(2rem,6vw,3.2rem); }
+.welcome-box p { margin:0 0 24px; color:#e1eee3; }
+.welcome-box select,.welcome-box button { border:0; border-radius:999px; padding:12px 20px; font:inherit; }
+.welcome-box select { margin-right:8px; background:#fff; color:#173725; }
+.welcome-box button { cursor:pointer; background:#2ecc71; color:#103a25; font-weight:700; }
+.welcome-actions { display:flex; justify-content:center; gap:12px; margin-top:22px; }
+.welcome-actions a { color:#fff; padding:10px 18px; border:1px solid #c4ddc9; border-radius:999px; text-decoration:none; }
+@media(max-width:520px){ .welcome-box{padding:30px 20px}.welcome-box select{margin:0 0 12px;width:100%}.welcome-box form button{width:100%} }
+</style>
+{% endblock %}
+{% block content %}
+<main class="welcome-box">
+    <h1>{{ text.greeting if text.greeting else "Hey Farmer..." }}</h1>
+    <p>{{ text.subtitle if text.subtitle else "Your Smart Farming Companion" }}</p>
+    <form method="post" action="{{ url_for('set_language') }}">
+        <input type="hidden" name="next" value="{{ url_for('login') }}">
+        <label class="visually-hidden" for="welcome-language">Choose language</label>
+        <select id="welcome-language" name="lang">
+            <option value="en" {% if current_lang == 'en' %}selected{% endif %}>English</option>
+            <option value="ml" {% if current_lang == 'ml' %}selected{% endif %}>മലയാളം</option>
+            <option value="ta" {% if current_lang == 'ta' %}selected{% endif %}>தமிழ்</option>
+            <option value="te" {% if current_lang == 'te' %}selected{% endif %}>తెలుగు</option>
+            <option value="kn" {% if current_lang == 'kn' %}selected{% endif %}>ಕನ್ನಡ</option>
+            <option value="hi" {% if current_lang == 'hi' %}selected{% endif %}>हिन्दी</option>
+        </select>
+        <button type="submit">{{ text.login }}</button>
+    </form>
+    <nav class="welcome-actions">
+        <a href="{{ url_for('register') }}">{{ text.register }}</a>
+        <a href="{{ url_for('login') }}">{{ text.login }}</a>
+    </nav>
+</main>
+{% endblock %}

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="{{ current_lang|default('en') }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title if title else "Smart Farmer Assistant" }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .global-translator{position:fixed;top:14px;right:16px;z-index:1000;display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid #ffffff50;border-radius:12px;background:#123d2ee8;color:#fff;box-shadow:0 5px 18px #0002}
+        .global-translator label{font-size:.8rem}
+        .global-translator select{max-width:150px;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer}
+        .global-translator option{color:#163c2a}
+    </style>
+    {% block head %}{% endblock %}
+</head>
+<body class="{{ body_class|default('') }}">
+    <form class="global-translator" action="{{ url_for('set_language') }}" method="post" aria-label="Choose display language">
+        <input type="hidden" name="next" value="{{ request.full_path }}">
+        <label for="global-language">Language</label>
+        <select id="global-language" name="lang" onchange="this.form.requestSubmit()">
+            <option value="en" {% if current_lang == 'en' %}selected{% endif %}>English</option>
+            <option value="ml" {% if current_lang == 'ml' %}selected{% endif %}>മലയാളം</option>
+            <option value="ta" {% if current_lang == 'ta' %}selected{% endif %}>தமிழ்</option>
+            <option value="te" {% if current_lang == 'te' %}selected{% endif %}>తెలుగు</option>
+            <option value="kn" {% if current_lang == 'kn' %}selected{% endif %}>ಕನ್ನಡ</option>
+            <option value="hi" {% if current_lang == 'hi' %}selected{% endif %}>हिन्दी</option>
+        </select>
+    </form>
+    {% block content %}{% endblock %}
+    <script>
+    (() => {
+        const form = document.querySelector('.global-translator');
+        if (!form) return;
+        form.addEventListener('submit', async event => {
+            event.preventDefault();
+            const select = form.querySelector('select[name="lang"]');
+            const formData = new FormData(form);
+            select.disabled = true;
+            try {
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    body: formData,
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    credentials: 'same-origin'
+                });
+                const data = await response.json();
+                if (!response.ok || !data.redirect) throw new Error('Language selection could not be saved.');
+                window.location.replace(data.redirect);
+            } catch (error) {
+                select.disabled = false;
+                console.error('Could not save the selected language.', error);
+            }
+        });
+    })();
+
+    (() => {
+        const language = {{ current_lang|default('en')|tojson }};
+        const featurePaths = new Set(['/disease', '/schemes', '/market', '/prices', '/weather', '/soil', '/calendar', '/farmer-ai']);
+        if (language === 'en' || !featurePaths.has(window.location.pathname)) return;
+
+        const queuedTextNodes = new WeakSet();
+        const queuedAttributes = new WeakMap();
+        const work = [];
+        let timer = null;
+        let flushing = false;
+
+        function addTextNode(node) {
+            if (queuedTextNodes.has(node) || !node.nodeValue.trim()) return;
+            const parent = node.parentElement;
+            if (!parent || parent.closest('script,style,noscript,textarea,.global-translator option,[data-no-translate]') || parent.closest('#language')) return;
+            queuedTextNodes.add(node);
+            work.push({ text: node.nodeValue, apply: value => { node.nodeValue = value; } });
+        }
+
+        function addAttributes(element) {
+            if (!(element instanceof Element) || element.closest('script,style,noscript,textarea,.global-translator option,[data-no-translate]') || element.closest('#language')) return;
+            const seen = queuedAttributes.get(element) || new Set();
+            queuedAttributes.set(element, seen);
+            for (const name of ['placeholder', 'title', 'aria-label', 'alt']) {
+                const value = element.getAttribute(name);
+                if (!value || seen.has(name)) continue;
+                seen.add(name);
+                work.push({ text: value, apply: translated => element.setAttribute(name, translated) });
+            }
+        }
+
+        function collect(root) {
+            if (root.nodeType === Node.TEXT_NODE) addTextNode(root);
+            if (root.nodeType === Node.ELEMENT_NODE) {
+                addAttributes(root);
+                if (root.matches('script,style,noscript,textarea,.global-translator option,[data-no-translate]') || root.matches('#language')) return;
+            }
+            const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+                acceptNode(node) {
+                    const parent = node.parentElement;
+                    if (!parent || parent.closest('script,style,noscript,textarea,.global-translator option,[data-no-translate]') || parent.closest('#language')) return NodeFilter.FILTER_REJECT;
+                    return NodeFilter.FILTER_ACCEPT;
+                }
+            });
+            while (walker.nextNode()) addTextNode(walker.currentNode);
+            if (root.nodeType === Node.ELEMENT_NODE) {
+                root.querySelectorAll('[placeholder],[title],[aria-label],[alt]').forEach(addAttributes);
+            }
+            schedule();
+        }
+
+        async function translateBatch(items) {
+            try {
+                const response = await fetch('/translate-ui', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ texts: items.map(item => item.text) })
+                });
+                if (!response.ok) return;
+                const data = await response.json();
+                items.forEach((item, index) => item.apply(data.translations?.[index] || item.text));
+            } catch (error) {
+                console.warn('Feature translation is temporarily unavailable.', error);
+            }
+        }
+
+        async function flush() {
+            if (flushing) return;
+            timer = null;
+            flushing = true;
+            try {
+                while (work.length) {
+                    const batch = [];
+                    let characterCount = 0;
+                    while (work.length && batch.length < 60) {
+                        const next = work[0];
+                        if (batch.length && characterCount + next.text.length > 3500) break;
+                        batch.push(work.shift());
+                        characterCount += next.text.length;
+                    }
+                    await translateBatch(batch);
+                }
+            } finally {
+                flushing = false;
+                schedule();
+            }
+        }
+
+        function schedule() {
+            if (timer === null && !flushing && work.length) timer = window.setTimeout(flush, 80);
+        }
+
+        function start() {
+            collect(document.body);
+            const observer = new MutationObserver(records => {
+                records.forEach(record => record.addedNodes.forEach(collect));
+            });
+            observer.observe(document.body, { childList: true, subtree: true });
+        }
+
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
+        else start();
+    })();
+    </script>
+</body>
+</html>

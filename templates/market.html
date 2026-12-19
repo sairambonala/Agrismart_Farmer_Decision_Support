@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block head %}
+<title>{{ text.market }}</title>
+<style>
+:root{--farm-ink:#17392b;--farm-green:#1c7045;--farm-light:#e6f2e6}
+body.market-page{min-height:100vh;margin:0;background:linear-gradient(120deg,#0d2d1fbb,#17331e66),url("{{ url_for('static', filename='images/market.jpg') }}") center/cover fixed;color:white;font-family:Inter,"Segoe UI",sans-serif}
+.market-shell{max-width:1080px;margin:0 auto;padding:84px 20px 48px}
+.market-panel{padding:clamp(22px,4vw,40px);border:1px solid #ffffff44;border-radius:26px;background:#0d281fce;box-shadow:0 24px 70px #08190f55;backdrop-filter:blur(12px)}
+.market-header{text-align:center;max-width:740px;margin:0 auto 28px}
+.market-kicker{text-transform:uppercase;letter-spacing:.15em;color:#cae7b2;font-size:.76rem;font-weight:800}
+.market-header h1{margin:8px 0;font-size:clamp(2rem,5vw,3rem)}
+.market-header p{line-height:1.6;color:#e1eee1}
+.market-controls{display:flex;align-items:end;justify-content:center;gap:12px;flex-wrap:wrap}
+.market-field{display:flex;flex-direction:column;gap:6px;color:#f0f7ef;font-size:.88rem}
+.market-field select,.market-field input{height:46px;min-width:130px;border:1px solid #d6e7d4;border-radius:12px;padding:0 12px;background:#fff;color:var(--farm-ink);font:inherit}
+.market-custom-radius[hidden]{display:none}
+.market-location-found{margin-top:8px;color:#d9f4c4;font-size:.88rem}
+.location-button{min-height:46px;border:0;border-radius:999px;padding:0 22px;background:#48c878;color:#10351f;font:inherit;font-weight:800;cursor:pointer;transition:transform .2s,background .2s}
+.location-button:hover{background:#63de8f;transform:translateY(-1px)}
+.location-button:disabled{opacity:.65;cursor:wait;transform:none}
+.market-status{min-height:26px;margin:18px 0 4px;text-align:center;color:#f1f8ef;line-height:1.5}
+.market-status[data-kind="error"]{color:#ffd4c9}
+.market-status[data-kind="success"]{color:#d9f4c4}
+.market-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-top:18px}
+.market-card{padding:19px;border:1px solid #ffffff30;border-radius:17px;background:#ffffff14}
+.market-card h2{margin:0 0 8px;color:#d4f0b6;font-size:1.12rem}
+.market-card .market-type{display:inline-block;margin-bottom:10px;padding:4px 9px;border-radius:999px;background:#ffffff1c;color:#dff3d6;font-size:.76rem}
+.market-card p{margin:4px 0 14px;color:#f0f5ec}
+.market-card a{color:#d4f0b6;font-weight:750;text-underline-offset:3px}
+.market-fallback{text-align:center;margin-top:12px}
+.market-fallback a{color:#ddf3c7;font-weight:750;text-underline-offset:3px}
+.market-note{margin:22px 0 0;padding:15px;border-radius:13px;background:#ffffff12;color:#e4eee1;font-size:.88rem;line-height:1.6}
+.market-note a{color:#ddf3c7}
+.market-attribution{margin-top:14px;text-align:center;font-size:.8rem;color:#d1e0d1}
+.market-attribution a{color:#e2f1d4}
+@media(max-width:520px){.market-shell{padding:78px 12px 28px}.market-controls{align-items:stretch;flex-direction:column}.market-field select,.market-field input,.location-button{width:100%}}
+</style>
+{% endblock %}
+{% block content %}
+<main class="market-shell">
+  <section class="market-panel" aria-labelledby="market-title">
+    <header class="market-header">
+      <p class="market-kicker">Local market finder</p>
+      <h1 id="market-title">🏪 {{ text.market }}</h1>
+      <p>{{ text.market_desc }} Choose your search radius, then allow location access to find mapped marketplaces and farm shops sorted by distance.</p>
+    </header>
+
+    <div class="market-controls">
+      <label class="market-field" for="market-radius">
+        <span id="radius-label">Search radius</span>
+        <select id="market-radius" aria-labelledby="radius-label">
+          <option value="5">5 km</option>
+          <option value="10">10 km</option>
+          <option value="15" selected>15 km</option>
+          <option value="25">25 km</option>
+          <option value="50">50 km</option>
+          <option value="custom">Custom…</option>
+        </select>
+      </label>
+      <label class="market-field market-custom-radius" id="custom-radius-field" for="custom-radius" hidden>
+        <span id="custom-radius-label">Custom distance (km)</span>
+        <input id="custom-radius" type="number" min="1" max="100" step="0.1" value="20" inputmode="decimal">
+      </label>
+      <button class="location-button" id="locate-markets" type="button">📍 Use my location</button>
+    </div>
+
+    <p class="market-status" id="market-status" role="status" aria-live="polite">Your location is requested only after you press the button.</p>
+    <p class="market-location-found" id="market-location-found" hidden></p>
+    <div class="market-results" id="market-results" aria-label="Nearby markets"></div>
+    <div class="market-fallback" id="market-fallback"></div>
+
+    <p class="market-note">When you press the button, your coordinates are sent to OpenStreetMap’s public search service for this lookup; this app does not save them. Distance is straight-line from your location. OpenStreetMap coverage may be incomplete, and results can include general marketplaces or farm shops, not only wholesale mandis. Confirm trading days and produce accepted before travelling. For agricultural mandi listings, also check the <a href="https://www.enam.gov.in/web/stakeholders-Involved/farmers" target="_blank" rel="noopener noreferrer">official e-NAM farmer portal</a>.</p>
+    <p class="market-attribution">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a></p>
+  </section>
+</main>
+<script>
+window.marketLanguage = {{ current_lang|tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/market.js') }}?v=5" defer></script>
+{% endblock %}

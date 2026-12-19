@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>{{ text.calendar }}</title>
+
+<style>
+
+body{
+margin:0;
+font-family:'Segoe UI',sans-serif;
+background:url("/static/images/calendar_bg.png") no-repeat center/cover;
+min-height:100vh;
+}
+
+.overlay{
+min-height:100vh;
+background:rgba(0,0,0,0.45);
+display:flex;
+justify-content:center;
+align-items:center;
+padding:30px;
+}
+
+.container{
+width:100%;
+max-width:900px;
+background:rgba(255,255,255,0.12);
+backdrop-filter:blur(14px);
+border-radius:25px;
+padding:30px;
+color:white;
+box-shadow:0 25px 50px rgba(0,0,0,0.5);
+}
+
+h2{
+text-align:center;
+margin-bottom:20px;
+color:#2ecc71;
+}
+
+select{
+width:100%;
+padding:12px;
+border-radius:12px;
+border:none;
+margin-bottom:20px;
+}
+
+.season-card{
+background:rgba(60,60,60,0.7);
+border-left:5px solid #2ecc71;
+padding:15px;
+border-radius:12px;
+margin-bottom:15px;
+}
+
+.season-card.current{border-left-color:#f1c40f;box-shadow:0 0 0 1px rgba(241,196,15,.35);}
+.calendar-summary,.calendar-note{background:rgba(20,50,30,.78);padding:14px 16px;border-radius:12px;margin:14px 0;line-height:1.55;}
+.season-card h3{margin:0 0 10px;color:#2ecc71;}
+.season-card.current h3{color:#ffe27a;}
+.season-card p{line-height:1.55;margin:7px 0;}
+.season-card ul{margin:8px 0 8px 20px;line-height:1.6;padding:0;}
+.season-meta{opacity:.9;font-size:.95rem;}
+.calendar-source{color:#b7ffd0;}
+
+.season-title{
+font-weight:bold;
+color:#2ecc71;
+margin-bottom:5px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="overlay">
+
+<div class="container">
+
+<h2>🗓 {{ text.calendar }}</h2>
+
+<select id="stateSelect" onchange="loadCalendar()">
+
+<option value="">{{ text.select_state }}</option>
+
+<option value="Andhra Pradesh">Andhra Pradesh</option>
+<option value="Arunachal Pradesh">Arunachal Pradesh</option>
+<option value="Assam">Assam</option>
+<option value="Bihar">Bihar</option>
+<option value="Chhattisgarh">Chhattisgarh</option>
+<option value="Goa">Goa</option>
+<option value="Gujarat">Gujarat</option>
+<option value="Haryana">Haryana</option>
+<option value="Himachal Pradesh">Himachal Pradesh</option>
+<option value="Jharkhand">Jharkhand</option>
+<option value="Karnataka">Karnataka</option>
+<option value="Kerala">Kerala</option>
+<option value="Madhya Pradesh">Madhya Pradesh</option>
+<option value="Maharashtra">Maharashtra</option>
+<option value="Manipur">Manipur</option>
+<option value="Meghalaya">Meghalaya</option>
+<option value="Mizoram">Mizoram</option>
+<option value="Nagaland">Nagaland</option>
+<option value="Odisha">Odisha</option>
+<option value="Punjab">Punjab</option>
+<option value="Rajasthan">Rajasthan</option>
+<option value="Sikkim">Sikkim</option>
+<option value="Tamil Nadu">Tamil Nadu</option>
+<option value="Telangana">Telangana</option>
+<option value="Tripura">Tripura</option>
+<option value="Uttar Pradesh">Uttar Pradesh</option>
+<option value="Uttarakhand">Uttarakhand</option>
+<option value="West Bengal">West Bengal</option>
+
+</select>
+
+<div id="calendarResult"></div>
+
+</div>
+</div>
+
+<script>
+
+async function loadCalendar(){
+  const state=document.getElementById("stateSelect").value;
+  const resultBox=document.getElementById("calendarResult");
+  resultBox.replaceChildren();
+  if(!state) return;
+  resultBox.textContent="🌾 {{ text.loading_calendar }}";
+  try{
+    const res=await fetch(`/get-calendar?state=${encodeURIComponent(state)}`);
+    const data=await res.json();
+    if(!res.ok) throw new Error(data.error || "{{ text.error_loading_calendar }}");
+    resultBox.replaceChildren();
+
+    const summary=document.createElement("div");
+    summary.className="calendar-summary";
+    summary.textContent=`Current month: ${data.month}. The highlighted season and its tasks match this month’s indicative crop calendar.`;
+    resultBox.appendChild(summary);
+
+    data.seasons.forEach(season=>{
+      const card=document.createElement("section");
+      card.className=`season-card${season.is_current ? " current" : ""}`;
+      const title=document.createElement("h3");
+      title.textContent=`🌦 ${season.season}${season.is_current ? " · Current stage: " + season.current_stage : ""}`;
+      card.appendChild(title);
+      const fields=[
+        [`🌱 {{ text.sowing }}`,season.sowing],
+        [`🌿 {{ text.planting }}`,season.planting],
+        [`🌾 {{ text.harvest }}`,season.harvest],
+        ["Common crop examples",season.crops]
+      ];
+      fields.forEach(([label,value])=>{
+        const p=document.createElement("p");p.className="season-meta";p.textContent=`${label}: ${value}`;card.appendChild(p);
+      });
+      const taskHeading=document.createElement("p");
+      taskHeading.innerHTML="<strong>Useful field tasks</strong>";card.appendChild(taskHeading);
+      const tasks=document.createElement("ul");
+      season.tasks.forEach(task=>{const li=document.createElement("li");li.textContent=task;tasks.appendChild(li);});
+      card.appendChild(tasks);
+      season.general_advice.forEach(advice=>{const p=document.createElement("p");p.textContent=`💡 ${advice}`;card.appendChild(p);});
+      resultBox.appendChild(card);
+    });
+
+    const note=document.createElement("div");
+    note.className="calendar-note";
+    note.textContent="For exact local crop calendars, varieties, input rates and pest alerts, consult your nearest Krishi Vigyan Kendra (KVK) or state agriculture department. These dates and crop examples are general guidance and can vary by district, irrigation and rainfall.";
+    resultBox.appendChild(note);
+    const link=document.createElement("a");
+    link.href="https://icar.org.in/en/krishi-vigyan-kendras";link.target="_blank";link.rel="noopener noreferrer";
+    link.className="calendar-source";link.textContent="Find an ICAR Krishi Vigyan Kendra (KVK) ↗";
+    resultBox.appendChild(link);
+  }catch(err){
+    const message=document.createElement("div");message.className="season-card";
+    message.textContent=`⚠️ ${err.message || "{{ text.error_loading_calendar }}"}`;resultBox.replaceChildren(message);
+  }
+}
+
+</script>
+
+</body>
+</html>
+
+{% endblock %}

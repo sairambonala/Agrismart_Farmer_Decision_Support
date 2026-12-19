@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block head %}
+<title>{{ text.prices }}</title>
+<style>
+body.prices-page{min-height:100vh;background:#10251b;color:#f5f8f2;font-family:Inter,"Segoe UI",sans-serif}
+.prices-shell{max-width:1200px;margin:auto;padding:86px 20px 48px}
+.prices-panel{padding:clamp(20px,4vw,38px);border:1px solid #ffffff30;border-radius:24px;background:#142c21ed;box-shadow:0 22px 70px #0005}
+.prices-header{display:flex;align-items:end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:22px}
+.prices-header h1{margin:0;color:#8be0a6;font-size:clamp(1.8rem,4vw,2.5rem)}
+.prices-header p{max-width:720px;margin:8px 0 0;line-height:1.6;color:#dbe8dc}
+.prices-controls{display:grid;grid-template-columns:minmax(220px,1.5fr) minmax(180px,1fr) auto;gap:12px;align-items:end}
+.prices-field{display:grid;gap:6px;color:#e5eee4;font-size:.9rem}
+.prices-field input,.prices-field select,.prices-button{height:46px;border:1px solid #bdd6c0;border-radius:11px;padding:0 13px;font:inherit}
+.prices-field input,.prices-field select{background:#f7faf5;color:#1d3525}
+.prices-button{background:#46ca78;border:0;color:#13371f;font-weight:800;cursor:pointer;padding:0 22px}
+.prices-button:disabled{opacity:.65;cursor:wait}
+.prices-status{min-height:28px;margin:16px 0 8px;color:#d5e9d5;line-height:1.5}
+.prices-status[data-kind="error"]{color:#ffd0c7}.prices-status[data-kind="success"]{color:#b7f2c6}
+.prices-table-wrap{overflow:auto;border:1px solid #ffffff20;border-radius:14px;margin-top:8px}
+.prices-table{width:100%;border-collapse:collapse;min-width:650px;background:#ffffff08}
+.prices-table th,.prices-table td{padding:12px 14px;text-align:left;border-bottom:1px solid #ffffff16;white-space:nowrap}
+.prices-table th{position:sticky;top:0;background:#203b2b;color:#ccebd0;font-size:.82rem;text-transform:uppercase;letter-spacing:.04em}
+.prices-table tr:last-child td{border-bottom:0}
+.prices-table tbody tr:hover{background:#ffffff0c}
+.crop-open{padding:0;border:0;background:none;color:#dcf5d8;font:inherit;font-weight:750;text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.no-price{color:#e2b7a8;font-size:.88rem}
+.detail-section{margin-top:30px}.detail-section h2{margin:0 0 8px;color:#8be0a6}
+.prices-footnote{margin:20px 0 0;padding:14px 16px;border-radius:12px;background:#ffffff0b;color:#dbe8dc;font-size:.84rem;line-height:1.65}
+.prices-footnote a{color:#9be9ad}
+@media(max-width:700px){.prices-shell{padding:78px 12px 28px}.prices-controls{grid-template-columns:1fr}.prices-button{width:100%}}
+</style>
+{% endblock %}
+{% block content %}
+<main class="prices-shell">
+  <section class="prices-panel" aria-labelledby="prices-title">
+    <header class="prices-header">
+      <div>
+        <h1 id="prices-title">📊 {{ text.prices }}</h1>
+        <p>Browse current crop price reports across Indian mandis. Search includes all crops from this project's CSV plus commodities reported in the latest feed. Select a crop to see market-by-market details.</p>
+      </div>
+    </header>
+
+    <div class="prices-controls">
+      <label class="prices-field" for="crop-search">Crop or commodity
+        <input id="crop-search" list="crop-options" type="search" placeholder="Search all crops…" autocomplete="off">
+        <datalist id="crop-options">
+          {% for crop in crop_names %}<option value="{{ crop }}">{% endfor %}
+        </datalist>
+      </label>
+      <label class="prices-field" for="state-filter">Region / state
+        <select id="state-filter">
+          <option value="">All India</option>
+          {% for state in states %}<option value="{{ state }}">{{ state }}</option>{% endfor %}
+        </select>
+      </label>
+      <button class="prices-button" id="search-prices" type="button">Find crop prices</button>
+    </div>
+
+    <p class="prices-status" id="catalog-status" role="status" aria-live="polite">Loading the latest reported commodity prices…</p>
+    <div class="prices-table-wrap">
+      <table class="prices-table" aria-label="Current crop price summary">
+        <thead><tr><th>Crop / commodity</th><th>Markets reporting</th><th>Modal price range (₹/quintal)</th></tr></thead>
+        <tbody id="catalog-rows"></tbody>
+      </table>
+    </div>
+
+    <section class="detail-section" id="detail-section" hidden aria-labelledby="detail-title">
+      <h2 id="detail-title">Market-by-market prices</h2>
+      <p class="prices-status" id="detail-status" role="status" aria-live="polite"></p>
+      <div class="prices-table-wrap">
+        <table class="prices-table" aria-label="Market prices for selected crop">
+          <thead><tr><th>Date</th><th>Market</th><th>District</th><th>State</th><th>Variety / grade</th><th>Min (₹/qtl)</th><th>Modal (₹/qtl)</th><th>Max (₹/qtl)</th><th>Modal (₹/kg)</th></tr></thead>
+          <tbody id="quote-rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <p class="prices-footnote">Source: Agmarknet daily mandi reports, accessed through the <a href="https://www.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070" target="_blank" rel="noopener noreferrer">Government of India Open Data Platform</a>. Prices are wholesale reports in rupees per quintal (100 kg); the per-kg figure is the modal price divided by 100. Data is daily, not guaranteed live or available for every crop and mandi on every date. If a crop has no report in the latest feed, the app checks the previous 30 days, the history available from the provider, and displays each market's report date. Older CSV prices are used only to populate the crop search list and are never presented as current prices. Market data is served by <a href="https://api.dharun.dev/docs/mandi" target="_blank" rel="noopener noreferrer">India API</a>; it may be temporarily unavailable.</p>
+  </section>
+</main>
+<script>
+window.pricePageConfig = {
+  language: {{ current_lang|tojson }},
+  cropNotFound: {{ text.crop_not_found|tojson }},
+  sourceLabel: "Agmarknet / data.gov.in"
+};
+</script>
+<script src="{{ url_for('static', filename='js/prices.js') }}?v=6" defer></script>
+{% endblock %}
