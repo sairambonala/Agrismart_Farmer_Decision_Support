@@ -111,7 +111,7 @@ margin-bottom:6px;
 
 <input type="text" id="placeInput" placeholder="{{ text.enter_place }}">
 
-<button onclick="ViewPlace()">➕ {{ text.add_place }}</button>
+<button onclick="addPlace()">➕ {{ text.add_place }}</button>
 
 <button onclick="getLocation()">📍 {{ text.my_location }}</button>
 
@@ -131,7 +131,7 @@ margin-bottom:6px;
 
 <script>
 
-const newsKey="f2dcc6e9e8be4d8393abfbfc9372312a";
+
 const weatherContainer=document.getElementById("weatherContainer");
 const weatherNews=document.getElementById("weatherNews");
 
@@ -140,6 +140,13 @@ function addPlace(){
   if(!place){ alert("{{ text.enter_valid_place }}"); return; }
   getWeather(place);
 }
+
+document.getElementById("placeInput").addEventListener("keydown",event=>{
+  if(event.key==="Enter"){
+    event.preventDefault();
+    addPlace();
+  }
+});
 
 function getLocation(){
   if(!navigator.geolocation){ alert("Your browser does not support location."); return; }
@@ -196,7 +203,7 @@ function renderWeatherCard(data){
 
 function fetchWeatherNews(){
 
-fetch(`https://newsapi.org/v2/everything?q=weather&language=en&pageSize=6&apiKey=${newsKey}`)
+fetch("/api/weather-news")
 
 .then(res=>res.json())
 
@@ -204,14 +211,20 @@ fetch(`https://newsapi.org/v2/everything?q=weather&language=en&pageSize=6&apiKey
 
 weatherNews.innerHTML="";
 
-data.articles.forEach(article=>{
-
+(data.articles||[]).forEach(article=>{
 const li=document.createElement("li");
-
-li.innerHTML=`<a href="${article.url}" target="_blank" style="color:#a0ffa0">${article.title}</a>`;
-
+const link=document.createElement("a");
+try {
+  const url=new URL(article.url);
+  if(url.protocol!=="https:") return;
+  link.href=url.href;
+} catch { return; }
+link.target="_blank";
+link.rel="noopener noreferrer";
+link.style.color="#a0ffa0";
+link.textContent=article.title||"Weather update";
+li.appendChild(link);
 weatherNews.appendChild(li);
-
 });
 
 });

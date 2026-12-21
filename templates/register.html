@@ -80,6 +80,7 @@ transform:scale(1.04);
 <h2>{{ text.register }}</h2>
 
 <form method="POST">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 
 <input type="text" name="name" placeholder="{{ text.name }}" required>
 
@@ -96,7 +97,8 @@ transform:scale(1.04);
 
 <input type="email" name="email" placeholder="{{ text.email }}" required>
 
-<input type="text" name="phone" placeholder="{{ text.phone }}" required>
+<input type="tel" name="phone" placeholder="{{ text.phone }}" autocomplete="tel" required>
+<input type="password" name="password" placeholder="Password (12+ characters)" minlength="12" maxlength="128" autocomplete="new-password" required>
 
 <button type="submit">{{ text.register }}</button>
 

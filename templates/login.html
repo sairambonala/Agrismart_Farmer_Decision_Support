@@ -81,10 +81,12 @@ transform:scale(1.04);
 <h2>{{ text.login }}</h2>
 
 <form method="POST">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 
 <input type="email" name="email" placeholder="{{ text.email }}" required>
 
-<input type="text" name="phone" placeholder="{{ text.phone }}" required>
+<input type="password" name="password" placeholder="Password (12+ characters)" minlength="12" maxlength="128" autocomplete="current-password" required>
+<input type="tel" name="phone" placeholder="Registered phone (for first sign-in only)" autocomplete="tel">
 
 <button type="submit">
 {{ text.login }}
@@ -101,6 +103,7 @@ New farmer?
 {{ text.register }}
 
 </a>
+<br><a href="{{ url_for('forgot_password') }}" style="color:#2ecc71;">Forgot password?</a>
 
 </p>
 

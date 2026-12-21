@@ -61,7 +61,7 @@ gap:15px;
 
 .upload-form{width:100%;}
 .upload-controls{width:100%;max-width:640px;display:flex;flex-direction:column;gap:14px;align-items:stretch;}
-.file-row{display:grid;grid-template-columns:minmax(0,1fr) 180px;gap:14px;width:100%;align-items:stretch;}
+.file-row{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;width:100%;align-items:stretch;}
 .upload-controls input[type="file"]{width:100%;max-width:none;height:48px;padding:10px;}
 .file-row button{height:48px;padding:0 12px;white-space:nowrap;}
 .action-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;width:100%;align-items:stretch;}
@@ -154,12 +154,12 @@ color:#b7ffb7;
 </details>
 <div class="form-box">
 <form class="upload-form upload-controls" action="{{ url_for('disease') }}" method="POST" enctype="multipart/form-data">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 <div class="file-row">
 <input id="imageInput" type="file" name="image" accept="image/jpeg,image/png,image/webp,image/bmp" required>
-<button id="viewResultBtn" type="button">👁️ {{ translate("View Result") }}</button>
 </div>
 <div class="action-row">
-<button type="submit">🔍 {{ text.disease_btn }}</button>
+<button id="viewResultBtn" type="submit">👁️ {{ translate("View Result") }}</button>
 <button id="openCameraBtn" type="button">📷 {{ translate("Open Camera") }}</button>
 <button id="captureBtn" type="button" style="display:none;">📸 {{ translate("Capture & Detect") }}</button>
 </div>
@@ -171,7 +171,7 @@ color:#b7ffb7;
 </div>
 {% if error %}<div class="error-box" role="alert">{{ translate(error) }}</div>{% endif %}
 {% if diagnosis %}
-<div class="result">
+<div class="result" id="diagnosisResult" tabindex="-1" aria-live="polite">
 {% if diagnosis.status == "uncertain" %}
 <span class="result-label uncertain">{{ translate("Uncertain result") }}</span>
 <h3>{{ translate("Could not confidently identify a supported condition") }}</h3>
@@ -217,8 +217,13 @@ imageInput.addEventListener("change",()=>{
 });
 
 document.getElementById("viewResultBtn").addEventListener("click",()=>{
+  const diagnosisResult=document.getElementById("diagnosisResult");
+  if(diagnosisResult){
+    diagnosisResult.scrollIntoView({behavior:"smooth",block:"center"});
+    diagnosisResult.focus({preventScroll:true});
+    return;
+  }
   if(!imageInput.files?.[0]){imageInput.reportValidity();return;}
-  imagePreview.scrollIntoView({behavior:"smooth",block:"center"});
 });
 
 openCameraBtn.addEventListener("click",async()=>{

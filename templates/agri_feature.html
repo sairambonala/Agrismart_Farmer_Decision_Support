@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="{{ current_lang|default('en') }}">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f7f5ed"><meta name="csrf-token" content="{{ csrf_token }}">
+  <title>AgriSmart — Farmer Companion</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='agri-preview/styles.css') }}">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Skip to main content</a>
+<div class="app-shell">
+  <aside class="sidebar" aria-label="Main navigation">
+    <a class="brand" href="/" data-page="home"><span class="brand-mark" aria-hidden="true">✳</span><span><strong>Agri<span>smart</span></strong><small>FARMER COMPANION</small></span></a>
+    <p class="nav-label">YOUR FARM</p>
+    <nav id="primary-nav">
+      <a href="/" data-page="home" class="nav-link"><span class="nav-icon">⌂</span> Overview</a>
+      <a href="/disease" data-page="disease" class="nav-link"><span class="nav-icon">❋</span> Crop health</a>
+      <a href="/weather" data-page="weather" class="nav-link"><span class="nav-icon">☼</span> Weather</a>
+      <a href="/market" data-page="markets" class="nav-link"><span class="nav-icon">⌖</span> Nearby markets</a>
+      <a href="/prices" data-page="prices" class="nav-link"><span class="nav-icon">↗</span> Crop prices</a>
+      <a href="/soil" data-page="soil" class="nav-link"><span class="nav-icon">◉</span> Soil guide</a>
+      <a href="/calendar" data-page="calendar" class="nav-link"><span class="nav-icon">▦</span> Farm calendar</a>
+      <a href="/schemes" data-page="schemes" class="nav-link"><span class="nav-icon">▤</span> Schemes</a>
+      <a href="/farmer-ai" data-page="assistant" class="nav-link"><span class="nav-icon">✳</span> Ask AgriSmart</a>
+    </nav>
+    <div class="sidebar-bottom"><div class="help-mark">i</div><div><strong>Here to help</strong><p>Simple tools for everyday farm decisions.</p></div></div>
+  </aside>
+  <div class="content-column">
+    <header class="topbar"><div class="mobile-brand"><span class="brand-mark" aria-hidden="true">✳</span><strong>agri<span>smart</span></strong></div><p class="top-note"><span class="status-dot"></span> Your farming companion</p>
+      <div class="topbar-actions">
+        <label class="language-control" for="language-select"><span aria-hidden="true">文</span><span class="sr-only">Choose language</span><select id="language-select" aria-label="Choose language"><option value="en">English</option><option value="te">తెలుగు · Telugu</option><option value="hi">हिन्दी · Hindi</option><option value="ta">தமிழ் · Tamil</option><option value="kn">ಕನ್ನಡ · Kannada</option><option value="ml">മലയാളം · Malayalam</option></select></label>
+        {% if session.get('user_email') %}
+        <form class="logout-form" action="{{ url_for('logout') }}" method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="logout-button" type="submit">Log out</button>
+        </form>
+        {% endif %}
+      </div>
+    </header>
+    <main id="main-content" tabindex="-1"></main>
+    <footer class="agri-footer" aria-label="AgriSmart project and developers">
+      <div class="footer-scene" role="img" aria-label="Animated AgriSmart farm scene with crops, a farmer, a tractor and market information">
+        <svg class="farm-footer-art" viewBox="0 0 1440 270" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="footerSky" x2="0" y2="1"><stop stop-color="#e8f8f7"/><stop offset="1" stop-color="#bce8e8"/></linearGradient>
+            <linearGradient id="footerField" x2="0" y2="1"><stop stop-color="#96c77c"/><stop offset="1" stop-color="#397b4d"/></linearGradient>
+          </defs>
+          <rect width="1440" height="270" fill="url(#footerSky)"/>
+          <rect width="1440" height="10" fill="#16834a"/>
+          <circle class="footer-sun" cx="1300" cy="60" r="27" fill="#ffc52e"/>
+          <g class="footer-cloud" fill="#fff" opacity=".85"><ellipse cx="280" cy="60" rx="39" ry="13"/><circle cx="265" cy="52" r="17"/><circle cx="286" cy="49" r="19"/></g>
+          <g class="footer-cloud footer-cloud-two" fill="#fff" opacity=".8"><ellipse cx="1060" cy="47" rx="34" ry="11"/><circle cx="1049" cy="39" r="14"/><circle cx="1067" cy="38" r="16"/></g>
+          <path d="M0 158 Q180 115 330 155 T650 150 T960 155 T1260 142 T1440 156 V270 H0Z" fill="#c9e6c5"/>
+          <path d="M0 184 Q180 152 365 182 T720 178 T1080 184 T1440 168 V270 H0Z" fill="url(#footerField)"/>
+          <path d="M0 223 Q200 190 410 222 T820 214 T1220 218 T1440 205" fill="none" stroke="#b9dc81" stroke-width="7" opacity=".8"/>
+          <path d="M0 250 Q200 220 410 249 T820 240 T1220 244 T1440 232" fill="none" stroke="#d5ed9d" stroke-width="5" opacity=".7"/>
+          <g class="footer-crops" fill="#3e8a4d" stroke="#3e8a4d" stroke-width="4" stroke-linecap="round">
+            <path d="M65 183v-46m0 27-14-12m14 20 15-15M92 177v-58m0 32-15-13m15 24 17-18M120 179v-48m0 26-14-13m14 21 14-14M138 178v-61m0 33-14-12m14 22 17-18"/>
+            <ellipse cx="50" cy="151" rx="9" ry="5"/><ellipse cx="80" cy="157" rx="9" ry="5"/><ellipse cx="77" cy="138" rx="9" ry="5"/><ellipse cx="108" cy="145" rx="9" ry="5"/><ellipse cx="106" cy="127" rx="9" ry="5"/><ellipse cx="126" cy="145" rx="9" ry="5"/><ellipse cx="124" cy="132" rx="9" ry="5"/>
+          </g>
+          <g class="footer-farmer" transform="translate(245 115)"><circle cx="0" cy="0" r="9" fill="#f4a27e"/><path d="M-10 12q10-8 20 0v25h-20z" fill="#23744a"/><path d="M-7 37l-4 24m18-24 4 24M-10 17l-12 12m32-12 12 12" stroke="#205f3c" stroke-width="5" stroke-linecap="round"/><rect x="-20" y="64" width="40" height="13" rx="4" fill="#fff"/><text x="0" y="73" text-anchor="middle" font-size="7" font-family="sans-serif" fill="#17734d">FARMER</text></g>
+          <g transform="translate(610 122)"><path d="M0 42v-43" stroke="#078ea1" stroke-width="3"/><path d="M-16 0q16-28 32 0z" fill="#8ee1e9" stroke="#078ea1" stroke-width="3"/><circle cx="0" cy="-4" r="4" fill="#078ea1"/><text x="0" y="56" text-anchor="middle" font-size="8" font-family="sans-serif" letter-spacing="1" fill="#078697">SOIL SENSOR</text></g>
+          <g transform="translate(870 139)"><rect x="-35" y="-4" width="70" height="30" rx="4" fill="#078e8c"/><path d="M-28 0v22m14-22v22m14-22v22m14-22v22" stroke="#57c4b8" stroke-width="2"/><rect x="-31" y="-31" width="62" height="22" rx="6" fill="#fff" stroke="#078e8c" stroke-width="2"/><text x="0" y="-16" text-anchor="middle" font-size="9" font-family="sans-serif" font-weight="700" fill="#078e8c">₹ 2,491 / qtl</text><text x="0" y="40" text-anchor="middle" font-size="8" font-family="sans-serif" letter-spacing="1" fill="#067f80">MANDI</text></g>
+          <g class="footer-tractor" transform="translate(0 0)"><rect x="390" y="167" width="55" height="28" rx="6" fill="#228542"/><rect x="405" y="151" width="26" height="19" rx="4" fill="#228542"/><circle cx="401" cy="199" r="11" fill="#245c38"/><circle cx="438" cy="199" r="8" fill="#245c38"/><circle cx="401" cy="199" r="5" fill="#a8d477"/><circle cx="438" cy="199" r="4" fill="#a8d477"/></g>
+          <path d="M0 226h1440" stroke="#64bcae" stroke-width="3"/>
+          <path d="M0 252h1440" stroke="#8bd0d3" stroke-width="2" stroke-dasharray="18 20"/>
+          <g transform="translate(1190 151)" fill="#068da1"><rect x="0" y="0" width="60" height="42" rx="7" fill="#dff8f8" stroke="#078da1" stroke-width="3"/><path d="M12 32v-9m12 9V14m12 18V8m12 24V19" stroke="#11a5b0" stroke-width="5" stroke-linecap="round"/><text x="30" y="55" text-anchor="middle" font-size="8" font-family="sans-serif" letter-spacing="1">FARM DATA</text></g>
+          <text x="720" y="238" text-anchor="middle" font-size="9" font-family="sans-serif" letter-spacing="4" fill="#098a91" opacity=".7">FARM · SOIL · WEATHER · MARKETS · SMARTER GROWING</text>
+        </svg>
+      </div>
+      <div class="footer-details">
+        <div class="footer-team"><span class="footer-label">BUILT BY</span><span>M. Naresh Kumar</span><span>B. Saikishor Naik</span><span>B. Sai Ram</span></div>
+        <p class="footer-quote">“Built for farmers.<br>Growing futures together.”</p>
+      </div>
+      <div class="footer-credit">AgriSmart · Helping good decisions grow.</div>
+    </footer>
+  </div>
+</div>
+<nav class="mobile-dock" aria-label="Quick navigation"><a href="/" data-page="home" class="dock-link"><span>⌂</span><small>Home</small></a><a href="/weather" data-page="weather" class="dock-link"><span>☼</span><small>Weather</small></a><a href="/prices" data-page="prices" class="dock-link"><span>↗</span><small>Prices</small></a><a href="/farmer-ai" data-page="assistant" class="dock-link"><span>✳</span><small>Ask</small></a></nav>
+<div class="toast" role="status" aria-live="polite" hidden></div>
+<script>window.AGRI_DATA={{ {'page':page|default('home'),'language':current_lang|default('en'),'crops':crop_names|default([]),'states':states|default([]),'soils':soil_profiles|default([]),'central':central_schemes|default([]),'stateSchemes':state_schemes|default([])}|tojson }};</script>
+<script src="{{ url_for('static', filename='agri-preview/app.js') }}" defer></script>
+<script src="{{ url_for('static', filename='agri-preview/translation.js') }}" defer></script>
+</body></html>

@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token }}">
     <title>{{ title if title else "Smart Farmer Assistant" }}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <style>
@@ -14,7 +15,9 @@
     {% block head %}{% endblock %}
 </head>
 <body class="{{ body_class|default('') }}">
+    <a href="{{ url_for('welcome') }}" aria-label="AgriSmart home" style="position:fixed;top:14px;left:16px;z-index:1001;padding:9px 14px;border-radius:12px;background:#236b49;color:#fff;text-decoration:none;font-weight:700;box-shadow:0 5px 18px #0002">✳ AgriSmart Home</a>
     <form class="global-translator" action="{{ url_for('set_language') }}" method="post" aria-label="Choose display language">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <input type="hidden" name="next" value="{{ request.full_path }}">
         <label for="global-language">Language</label>
         <select id="global-language" name="lang" onchange="this.form.requestSubmit()">
@@ -108,7 +111,7 @@
             try {
                 const response = await fetch('/translate-ui', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
                     body: JSON.stringify({ texts: items.map(item => item.text) })
                 });
                 if (!response.ok) return;

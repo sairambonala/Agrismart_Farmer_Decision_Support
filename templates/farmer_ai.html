@@ -235,7 +235,8 @@ const response=await fetch("/chat",{
 
 method:"POST",
 headers:{
-"Content-Type":"application/json"
+"Content-Type":"application/json",
+"X-CSRFToken":document.querySelector("meta[name=csrf-token]").content
 },
 body:JSON.stringify({
 message:text,
@@ -266,6 +267,7 @@ for(const match of data.reply.matchAll(linkPattern)){
   if(trailing)botMsg.appendChild(document.createTextNode(trailing));
   cursor=match.index+raw.length;
 }
+
 botMsg.appendChild(document.createTextNode(data.reply.slice(cursor)));
 chat.appendChild(botMsg);
 
@@ -283,6 +285,13 @@ chat.appendChild(errorMsg);
 chat.scrollTop=chat.scrollHeight;
 
 }
+
+document.getElementById("userInput").addEventListener("keydown",event=>{
+  if(event.key==="Enter"&&!event.shiftKey){
+    event.preventDefault();
+    sendMessage();
+  }
+});
 
 </script>
 

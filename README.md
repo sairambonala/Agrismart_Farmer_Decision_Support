@@ -1,245 +1,97 @@
-<h1 align="center">🌱 AI Based Farmer Assistant Platform</h1>
+# AgriSmart
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Python-3.11-blue">
-  <img src="https://img.shields.io/badge/Flask-Web_App-black">
-  <img src="https://img.shields.io/badge/License-MIT-green">
-  <img src="https://img.shields.io/badge/Status-Completed-brightgreen">
-</p>
+AgriSmart is a Flask web application that brings crop health screening, weather, market information, soil guidance, seasonal planning, government scheme information, and an agriculture support chatbot into one interface. The application is intended to help farmers explore information and plan; it does not replace local agricultural or veterinary advice.
 
-<p align="center">
-AI Based Farmer Assistant Platform is an AI-powered web application that helps farmers make informed agricultural decisions through crop disease detection, soil analysis, weather forecasting, market price tracking, government scheme information, and multilingual support. The platform combines Artificial Intelligence, Machine Learning, and web technologies to improve productivity and accessibility for farmers.
-</p>
+## Features
 
-# Features
+- **Crop health:** Screens one or more uploaded or camera-captured leaf images against a bundled ONNX classifier. The model has 38 labels covering 14 crops. It can return an uncertain result when confidence is low or image views disagree. It does not support every crop or disease.
+- **Weather:** Gets current conditions and a seven-day forecast from Open-Meteo and resolves place names with Open-Meteo and OpenStreetMap Nominatim. Forecasts are model estimates. Weather news is optional and requires a NewsAPI key.
+- **Nearby markets:** Searches OpenStreetMap data through public Overpass services using the location permission you grant in the browser. The app does not save the coordinates.
+- **Crop prices:** Retrieves mandi reports through the India API mandi service. The included `data/market_prices.csv` supplies crop search options; its older prices are not presented as current reports.
+- **Soil guidance:** Uses the included `data/soil_data.csv` profiles to show general soil and crop guidance.
+- **Farm calendar:** Uses `data/farming_calendar.csv` with state and season guidance. District and crop inputs add context to the display, but do not change the underlying state-level seasonal timing.
+- **Government schemes:** Shows information and links for selected central schemes and selected state programmes. Check the linked official source for current rules and eligibility.
+- **Farmer assistant:** Uses semantic retrieval over `data/agriculture_knowledge.json`. The sentence-transformer model (`all-MiniLM-L6-v2`) is downloaded/cached from Hugging Face on first use. The chatbot provides general guidance, not a field-specific diagnosis.
+- **Languages:** Provides English, Malayalam, Tamil, Telugu, Kannada, and Hindi interface translation through the original `googletrans` 4.0.0-rc1 client pinned in `requirements.txt`. Translation needs internet access and depends on Google's external service; service failures may leave individual phrases in English.
+- **Accounts:** Registration and email/password login are available; passwords are required and hashed. Email password resets use 30-minute one-time links and require SMTP configuration. The dashboard route requires a session; the home page and other feature routes are currently public. Sessions last 12 hours and can be ended with the **Log out** button.
 
-## Crop Leaf Disease Prediction
+The current application UI is rendered by `templates/agri_feature.html` and uses `static/agri-preview/`. The `frontend-preview/` and `frontend-redesign/` folders contain standalone design prototypes; Flask does not serve them as the main application UI.
 
-* Runs a locally bundled, pretrained ViT-B/16 model through ONNX Runtime; it does not call a paid inference API.
-* Accepts a leaf image from storage or a camera capture and compares three image views.
-* Covers 38 healthy/disease classes across 14 crops; the supported disease labels are shown in the detector.
-* Uses a confidence and view-agreement gate to return an uncertain result instead of always forcing the top label.
-* This is not a universal crop diagnostician. Crops and diseases outside the listed classes can be misclassified. Confirm results with an agricultural expert before treatment.
-* Includes one labeled reference photo per supported disease class in [`static/uploads/disease_examples`](static/uploads/disease_examples), with image names and source/license details.
+## Requirements
 
-The model and attribution details are documented in [`models/PLANT_DISEASE_MODEL.md`](models/PLANT_DISEASE_MODEL.md). Its upstream card reports 69.1% top-1 on a 236-image PlantDoc field test and 99.1% on its PlantVillage test set; these figures are not independently reproduced by this project and should not be interpreted as guaranteed field accuracy.
+- Python 3.11 (recommended runtime for the pinned ML dependency stack)
+- Internet access for first-time chatbot model download and external weather, translation, news, and market services
+- A NewsAPI key only if weather news is required
 
-How it work:
+The disease model and label file are bundled at `models/plant_disease_vit_int8.onnx` and `models/class_indices.json`. Disease inference runs locally with ONNX Runtime. `models/repaired_model.h5` is a legacy artifact and is not used by the current application.
 
-```mermaid
-flowchart TD
-    A[Farmer Uploads Crop Leaf Image] --> B[Image Preprocessing]
-    B --> C[CNN Disease Prediction Model]
-    C --> D{Confidence and view agreement}
-    D -->|Supported and consistent| E[Show likely crop-condition class]
-    D -->|Uncertain or unsupported| F[Ask for a clearer photo or expert review]
+## Local setup
+
+From the project root:
+
+```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install --upgrade pip
+python3 -m pip install -r requirements.txt
+python3 app.py
 ```
 
-## Weather Information and Updates
+Open <http://127.0.0.1:5000>. Stop the local server with **Ctrl+C**. If you rename or move the project after creating `.venv`, recreate the virtual environment; Python virtual environments contain absolute paths and are not reliably relocatable.
 
-* Provides real-time weather updates and forecasts
-* Helps farmers plan agricultural activities effectively
+## Configuration
 
-## Nearby Market Price and Location
+`app.py` reads configuration from the process environment. `.env.example` is a reference template; the application does not automatically load a `.env` file.
 
-* Displays nearby market locations
-* Shows crop market prices
-* Helps farmers make better selling decisions
+| Variable | Purpose | Local default / guidance |
+| --- | --- | --- |
+| `AGRISMART_ENV` | Selects production security behavior | Defaults to `development`; set to `production` only behind HTTPS |
+| `FLASK_SECRET_KEY` | Signs session cookies | Optional in local development; required in production. Use a unique random value and keep it secret |
+| `PUBLIC_BASE_URL` | Canonical public origin for HTTPS redirects | Required in production, for example `https://your-domain.example` |
+| `DATABASE_URL` | SQLAlchemy connection string | Defaults to local SQLite at `instance/farmers.db` |
+| `NEWS_API_KEY` | Fetches weather news | Optional; keep it in deployment secrets, never source control |
+| `TRUSTED_PROXY_COUNT` | Number of trusted reverse proxies | Defaults to `0`; configure only when deployed behind known proxies |
+| `RATE_LIMIT_STORAGE_URI` | Shared rate-limit and response-cache storage | Required in production; use a private Redis URL, preferably `rediss://` |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | Password-reset email delivery | Configure a TLS-enabled SMTP service; credentials belong in deployment secrets |
 
-## Soil Recommendation System
+For local configuration in zsh, set values in the terminal before starting the server. For example, create a session secret with `python3 -c 'import secrets; print(secrets.token_hex(32))'`, then export the generated value as `FLASK_SECRET_KEY`. For production, configure all values in the hosting provider’s environment/secret manager, use private Redis storage and TLS-enabled SMTP, and serve the app through a production WSGI server and HTTPS reverse proxy. See [`SECURITY_REVIEW.md`](SECURITY_REVIEW.md) for launch considerations.
 
-* Allows farmers to select their soil type
-* Provides soil fertility details
-* Suggests water requirements for crops
-* Recommends suitable crops based on soil conditions
-* Supports improved soil and crop management
+## Data and project layout
 
-## Farmer Calendar
-
-* Provides farming schedules and seasonal guidance
-* Available for different states across India
-* Helps farmers manage cultivation activities efficiently
-
-## Government Schemes Information
-
-* Displays agriculture-related government schemes
-* Provides state-wise scheme details for farmers
-
-## Farmer Support Chatbot
-
-* Uses sentence-embedding semantic retrieval over a curated agriculture knowledge base, including paraphrases and common ways farmers phrase questions.
-* Handles casual greetings, thanks, and typos before agricultural intent matching.
-* Uses a relevance threshold and asks for clarification instead of returning a weak or ambiguous match.
-* Gives general field guidance and directs users to the app's relevant feature or local agricultural experts for decisions needing crop- and location-specific advice.
-* Active chatbot knowledge is maintained in [`data/agriculture_knowledge.json`](data/agriculture_knowledge.json). The older generated `agriculture_chatbot_500.csv` is no longer used by the chatbot.
-
-## Multi-Language Support
-
-* Supports Google Translate integration
-* Users can select their preferred language on the login page
-* The entire interface changes to the selected language
-* Chatbot responses are also generated in the selected language
-* Improves accessibility for farmers from different regions
-
----
-
-# Screenshots
-
-## Architecture Diagram 
-<img width="1536" height="1024" alt="1000203820" src="https://github.com/user-attachments/assets/a6b1e788-a333-4ced-b822-cb4efc8b5eed" />
-
-## Work Flow 
-<img width="1024" height="1536" alt="1000204659" src="https://github.com/user-attachments/assets/7728c0a5-a57a-4041-a341-a626380a372c" />
-
-
-
-## Login Page
-
-<img width="1600" height="812" alt="WhatsApp Image 2026-06-01 at 17 18 53" src="https://github.com/user-attachments/assets/5939215b-4582-4a98-bec7-065ba82e4bf2" />
-<img width="1600" height="805" alt="WhatsApp Image 2026-06-01 at 17 18 52" src="https://github.com/user-attachments/assets/12be5d11-ca1b-4246-9a7f-79eeff9193f3" />
-
-
-## Dashboard
-
-<img width="1600" height="795" alt="WhatsApp Image 2026-06-01 at 17 18 53 (1)" src="https://github.com/user-attachments/assets/b4da5a6d-4de7-4751-afe5-80ce237d5f42" />
-
-
-## Crop Disease Prediction
-
-<img width="1600" height="791" alt="WhatsApp Image 2026-06-01 at 17 18 53 (2)" src="https://github.com/user-attachments/assets/56693c4b-cbef-44e3-a12e-7ec36eaf43d8" />
-
-
-## Weather Information
-
-<img width="1600" height="795" alt="WhatsApp Image 2026-06-01 at 17 18 55" src="https://github.com/user-attachments/assets/1dd297b5-e0c2-43b2-91e9-1337b204e759" />
-
-
-## Soil Recommendation
-
-<img width="1600" height="802" alt="WhatsApp Image 2026-06-01 at 17 18 55 (1)" src="https://github.com/user-attachments/assets/b4305d87-e697-4e8e-82c6-cb44b549bf74" />
-
-
-## Market Price and Location
-
-<img width="1600" height="805" alt="WhatsApp Image 2026-06-01 at 17 18 54 (2)" src="https://github.com/user-attachments/assets/5bc3996c-fa87-43f9-8daf-fb44214f0f94" />
-<img width="1600" height="742" alt="WhatsApp Image 2026-06-01 at 17 18 54 (1)" src="https://github.com/user-attachments/assets/f74cddd5-7bac-48be-9207-6e87bd40ef08" />
-
-## Government Schemes
-
-<img width="1600" height="739" alt="WhatsApp Image 2026-06-01 at 17 18 54" src="https://github.com/user-attachments/assets/0182f18d-bf45-433e-8d11-734003b2a259" />
-
-
-## Farmer Chatbot
-
-<img width="1600" height="800" alt="WhatsApp Image 2026-06-01 at 17 18 56" src="https://github.com/user-attachments/assets/2819cddf-81ba-4adf-9585-23500949ad37" />
-
-
----
-
-# Technologies Used
-
-* Python
-* Flask
-* HTML
-* CSS
-* JavaScript
-* Machine Learning
-* CNN
-* Rule based system 
-* MySQL Database
-* Google Translate API
-
----
-
-# Project Structure
-
-```bash id="0k9olz"
-AI-based-farmer-assistant/
-│
-├── data/
-├── instance/
-├── models/
-├── static/
-├── templates/
-├── utils/
-├── app.py
-├── predict_disease.py
-├── farmers.db
-├── requirements.txt
-├── README.md
-└── LICENSE
+```text
+app.py                         Flask routes, APIs, sessions, and app setup
+predict_disease.py             ONNX image preprocessing and inference
+test_model.py                  Command-line disease model smoke checker
+models/                        ONNX model, labels, and model documentation
+data/agriculture_knowledge.json Chatbot knowledge base
+data/market_prices.csv         Crop search catalogue / legacy price data
+data/soil_data.csv             Soil guidance profiles
+data/farming_calendar.csv      Seasonal calendar data
+templates/                     Flask page templates
+static/agri-preview/           Current application UI JavaScript, CSS, and art
+frontend-preview/              Standalone earlier UI prototype
+frontend-redesign/             Standalone redesign prototype
+utils/translator.py            Translation helper
+requirements.txt               Direct Python runtime dependencies
+SECURITY_REVIEW.md              Security changes and outstanding launch work
 ```
 
----
+The files `data/agriculture_chatbot_500.csv` and `data/market_prices_multilingual.csv` are retained legacy/support data and are not used by the current chatbot and crop price results respectively.
 
-# Installation
+## Model smoke check
 
-## 1. Clone the Repository
+To run the bundled classifier against an image file:
 
-```bash id="4a5p2h"
-git clone https://github.com/gokila-12/AI-based-farmer-assistant.git
+```bash
+python3 test_model.py path/to/leaf-image.jpg
 ```
 
-## 2. Navigate to the Project Directory
+The model is a screening aid. Supported labels, upstream metrics, attribution, and limitations are described in [`models/PLANT_DISEASE_MODEL.md`](models/PLANT_DISEASE_MODEL.md).
 
-```bash id="q4sk4j"
-cd AI-based-farmer-assistant
-```
+## Security notes
 
-## 3. Install Required Dependencies
+Passwords are hashed. State-changing requests use CSRF tokens; upload sizes are limited and newly uploaded detector images are stored privately. Production rate limits and feature response caches use shared Redis; local development uses in-process storage. The built-in server is for local development only. Before a public launch, follow the remaining deployment actions in [`SECURITY_REVIEW.md`](SECURITY_REVIEW.md), including rotating the previously exposed NewsAPI credential and configuring Redis and SMTP.
 
-```bash id="l8r1kb"
-pip install -r requirements.txt
-```
+## Model attribution
 
-## 4. Run the Application
-
-```bash id="hl7q1g"
-python app.py
-```
-
----
-
-# Usage
-
-* Upload crop leaf images for disease prediction
-* View weather updates and forecasts
-* Check nearby market prices and locations
-* Select soil type for crop recommendations
-* Access farming calendars for Indian states
-* View government agricultural schemes
-* Use the multilingual farmer support chatbot
-* Change application language from the login page
-
----
-
-# Objective
-
-The main objective of this project is to support farmers through AI-powered digital solutions that improve agricultural productivity, decision-making, accessibility, and sustainable farming practices.
-
----
-
-# Future Enhancements
-
-* Voice-Based Farmer Assistant
-* Mobile Application Development
-* Advanced AI Prediction Models
-* Real-Time Agricultural Analytics
-* IoT Sensor Integration
-* Smart Irrigation Recommendations
-
----
-
-# License
-
-This project is licensed under the MIT License.
-
----
-
-# Author
-
-Gokila Krishna
-B.Tech AI & ML Student
-Passionate about Artificial Intelligence, Machine Learning, and Web Development
-
-
+The bundled plant disease model has its own attribution and license details in [`models/PLANT_DISEASE_MODEL.md`](models/PLANT_DISEASE_MODEL.md). A separate project-level `LICENSE` file is not present in this repository.

@@ -1,11 +1,13 @@
-from flask import Flask, render_template, request, redirect, url_for, jsonify, session, flash
+from flask import Flask, render_template, request, redirect, url_for, jsonify, session, flash, send_from_directory
 from flask_sqlalchemy import SQLAlchemy
+from flask_caching import Cache
 import pandas as pd
 import requests
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import os
 import math
 import json
+import logging
 import re
 import unicodedata
 from threading import Lock
@@ -16,17 +18,37 @@ from datetime import date, timedelta
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from urllib.parse import urlsplit
+from secrets import token_hex, token_urlsafe
+import hmac
+import smtplib
+from email.message import EmailMessage
+from werkzeug.security import check_password_hash, generate_password_hash
+from werkzeug.middleware.proxy_fix import ProxyFix
+from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
+from sqlalchemy import inspect as sqlalchemy_inspect, text as sql_text
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
+from googletrans import Translator
+# The sentence-transformer model is loaded at startup. Disable tokenizer worker
+# parallelism before importing the library to avoid noisy fork warnings.
+os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
+import warnings
+warnings.filterwarnings(
+    "ignore",
+    message=r".*resume_download.*deprecated.*",
+    category=FutureWarning,
+    module=r"huggingface_hub\.file_download",
+)
 from predict_disease import predict_disease, supported_disease_classes
 from PIL import Image, ImageOps, UnidentifiedImageError
 from sentence_transformers import SentenceTransformer
-from googletrans import Translator
 from utils.translator import translate_text
 
 
 
 
-translator = Translator()
 _ui_translation_cache = {}
+translator = Translator()
 _ui_translation_translator = Translator()
 _ui_translation_lock = Lock()
 
@@ -649,8 +671,68 @@ LANGUAGES = {
 
 # ---------------- Flask App ----------------
 
+APP_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.join(APP_DIR, "data")
 app = Flask(__name__)
-app.secret_key = "supersecretkey"
+trusted_proxy_count = int(os.environ.get("TRUSTED_PROXY_COUNT", "0"))
+if trusted_proxy_count < 0:
+    raise RuntimeError("TRUSTED_PROXY_COUNT cannot be negative.")
+if trusted_proxy_count > 0:
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=trusted_proxy_count, x_proto=trusted_proxy_count, x_host=0)
+IS_PRODUCTION = os.environ.get("AGRISMART_ENV", "development").lower() == "production"
+secret_key = os.environ.get("FLASK_SECRET_KEY")
+if IS_PRODUCTION and not secret_key:
+    raise RuntimeError("FLASK_SECRET_KEY must be configured before starting AgriSmart in production.")
+PUBLIC_BASE_URL = os.environ.get("PUBLIC_BASE_URL", "").rstrip("/")
+if IS_PRODUCTION and not PUBLIC_BASE_URL.startswith("https://"):
+    raise RuntimeError("PUBLIC_BASE_URL must be an HTTPS URL in production.")
+app.secret_key = secret_key or token_hex(32)
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SECURE=IS_PRODUCTION,
+    SESSION_COOKIE_SAMESITE="Lax",
+    PERMANENT_SESSION_LIFETIME=timedelta(hours=12),
+    MAX_CONTENT_LENGTH=13 * 1024 * 1024,
+)
+
+rate_storage_uri = os.environ.get("RATE_LIMIT_STORAGE_URI", "")
+if IS_PRODUCTION and not rate_storage_uri.startswith(("redis://", "rediss://")):
+    raise RuntimeError("RATE_LIMIT_STORAGE_URI must point to shared Redis storage in production.")
+limiter = Limiter(get_remote_address, app=app, storage_uri=rate_storage_uri or "memory://")
+cache = Cache(app, config={
+    "CACHE_TYPE": "RedisCache" if rate_storage_uri else "SimpleCache",
+    "CACHE_REDIS_URL": rate_storage_uri or None,
+    "CACHE_DEFAULT_TIMEOUT": 300,
+})
+@app.before_request
+def protect_requests():
+    if IS_PRODUCTION and not request.is_secure:
+        return redirect(PUBLIC_BASE_URL + request.full_path, code=308)
+    if (request.path.startswith("/static/uploads/")
+            and not request.path.startswith("/static/uploads/disease_examples/")):
+        return jsonify({"error": "Upload not found."}), 404
+    if "_csrf_token" not in session:
+        session["_csrf_token"] = token_urlsafe(32)
+    if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+        supplied = request.headers.get("X-CSRFToken") or request.form.get("csrf_token", "")
+        expected = session.get("_csrf_token", "")
+        if not supplied or not expected or not hmac.compare_digest(supplied, expected):
+            app.logger.warning("Rejected request with missing/invalid CSRF token: endpoint=%s ip=%s", request.endpoint, request.remote_addr)
+            return jsonify({"error": "The form expired. Refresh the page and try again."}), 400
+
+
+@app.after_request
+def add_security_headers(response):
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "camera=(self), geolocation=(self), microphone=()")
+    response.headers.setdefault("Content-Security-Policy", "base-uri 'self'; object-src 'none'; frame-ancestors 'none'")
+    if not request.path.startswith("/static/"):
+        response.headers.setdefault("Cache-Control", "private, no-store")
+    if IS_PRODUCTION:
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    return response
 
 # ✅ Inject language globally
 @app.context_processor
@@ -671,7 +753,8 @@ def inject_globals():
     return dict(
         text=LANGUAGES.get(lang, LANGUAGES["en"]),
         translate=translate,
-        current_lang=lang
+        current_lang=lang,
+        csrf_token=session.get("_csrf_token", "")
     )
 
 # ---------------- Chatbot Logic ----------------
@@ -901,14 +984,26 @@ def _chat_dynamic_answer(user_text):
         state = _chat_detect_state(query)
         if not state:
             return "Which state are you farming in? The Farmer Calendar needs a state to show this month’s indicative crop stages and tasks."
-        data, status = _chat_internal_get("/get-calendar", state=state)
+        district = ""
+        district_match = re.search(r"\bin\s+([a-z][a-z -]{1,50}?)\s+district\b", query)
+        district_match = district_match or re.search(
+            r"\bdistrict(?:\s+of)?\s+([a-z][a-z -]{1,50}?)(?=\s+(?:for|crop|in)\b|[,.;?]|$)", query
+        )
+        if district_match:
+            district = district_match.group(1).strip().title()
+        crop = next((name for name in sorted(CSV_CROPS, key=len, reverse=True)
+                     if _normalize_chat_text(name) in query), "")
+        data, status = _chat_internal_get("/get-calendar", state=state, district=district, crop=crop)
         if status != 200:
             return data.get("error", "Calendar information is temporarily unavailable.")
-        parts = [f"{data.get('month')} farm calendar for {state} (indicative):"]
+        context = ", ".join(value for value in (district, crop) if value)
+        parts = [f"{data.get('month')} farm calendar for {state}" + (f" ({context})" if context else "") + " (indicative):"]
         for season in data.get("seasons", []):
             parts.append(f"{season.get('season')} — {season.get('current_stage')}; crops: {season.get('crops')}. "
                          + " ".join(season.get("tasks", [])[:2]))
         parts.append("Timing varies by district, rainfall, and irrigation; confirm locally.")
+        if not district or not crop:
+            parts.append("Add your district and crop in the Farm Calendar for more relevant context; the underlying timing is still state-level guidance.")
         return "\n".join(parts)
 
     if "soil" in query or "soil type" in query:
@@ -998,7 +1093,7 @@ def chatbot_reply(user_text, lang="en"):
 
 # ---------------- Database ----------------
 
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///farmers.db'
+app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get("DATABASE_URL", "sqlite:///farmers.db")
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
 db = SQLAlchemy(app)
@@ -1011,18 +1106,23 @@ class Farmer(db.Model):
     state = db.Column(db.String(100))
     email = db.Column(db.String(100), unique=True, nullable=False)
     phone = db.Column(db.String(20), nullable=False)
+    password_hash = db.Column(db.String(255), nullable=True)
 
 with app.app_context():
     db.create_all()
+    farmer_columns = {column["name"] for column in sqlalchemy_inspect(db.engine).get_columns("farmer")}
+    if "password_hash" not in farmer_columns:
+        with db.engine.begin() as connection:
+            connection.execute(sql_text("ALTER TABLE farmer ADD COLUMN password_hash VARCHAR(255)"))
 
 # ---------------- Market Prices ----------------
 
-df_prices = pd.read_csv("data/market_prices.csv")
+df_prices = pd.read_csv(os.path.join(DATA_DIR, "market_prices.csv"))
 CSV_CROPS = sorted(df_prices["commodity"].dropna().astype(str).str.strip().unique(), key=str.casefold)
 CSV_PRICE_STATES = sorted(df_prices["state"].dropna().astype(str).str.strip().unique(), key=str.casefold)
 MANDI_PRICE_API = "https://api.dharun.dev/v1/mandi"
 MANDI_COMMODITY_API = f"{MANDI_PRICE_API}/commodities"
-df_soil = pd.read_csv("data/soil_data.csv", keep_default_na=False)
+df_soil = pd.read_csv(os.path.join(DATA_DIR, "soil_data.csv"), keep_default_na=False)
 
 # ---------------- Weather API ----------------
 
@@ -1031,7 +1131,16 @@ df_soil = pd.read_csv("data/soil_data.csv", keep_default_na=False)
 #-----------------Welcome-----------------#
 @app.route("/")
 def welcome():
-    return render_template("welcome.html", body_class="welcome-page")
+    return render_template("agri_feature.html", page="home")
+
+@app.route("/welcome")
+def legacy_welcome():
+    return redirect(url_for("welcome"))
+
+@app.route("/favicon.ico")
+def favicon():
+    # Browsers request this automatically. This app uses its in-page brand mark.
+    return "", 204
 
 @app.route("/set-language", methods=["POST"])
 def set_language():
@@ -1054,6 +1163,7 @@ def set_language():
 
 
 @app.route("/translate-ui", methods=["POST"])
+@limiter.limit("300 per 5 minutes")
 def translate_ui():
     """Translate batches of visible feature-page text for the selected language."""
     payload = request.get_json(silent=True) or {}
@@ -1107,52 +1217,154 @@ def translate_ui():
         if len(_ui_translation_cache) > 10000:
             _ui_translation_cache.clear()
 
-    return jsonify({"translations": [_ui_translation_cache.get((lang, value), value) for value in texts]})
+    translations = []
+    failed = set()
+    if missing:
+        failed = {original for original, result in zip(missing, translated_values) if not result}
+    for value in texts:
+        if not value:
+            translations.append(value)
+        elif value in failed:
+            # Let the browser retry only failed items instead of treating an
+            # upstream googletrans outage as a successful English translation.
+            translations.append(None)
+        else:
+            translations.append(_ui_translation_cache.get((lang, value), value))
+    return jsonify({"translations": translations})
 #------------------------Registration-------------------------#
 @app.route("/register", methods=['GET','POST'])
+@limiter.limit("5 per hour")
 def register():
     if request.method == 'POST':
-        name = request.form['name']
-        state = request.form['state']
-        email = request.form['email']
-        phone = request.form['phone']
+        name = request.form.get('name', '').strip()
+        state = request.form.get('state', '').strip()
+        email = request.form.get('email', '').strip().lower()
+        phone = request.form.get('phone', '').strip()
+        password = request.form.get('password', '')
+        if (not name or len(name) > 100 or not state or len(state) > 100
+                or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email)
+                or len(email) > 100 or not re.fullmatch(r"[+0-9() -]{7,20}", phone)
+                or len(password) < 12 or len(password) > 128):
+            flash("Enter valid details and a password between 12 and 128 characters.")
+            return redirect(url_for('register'))
 
         existing_user = Farmer.query.filter_by(email=email).first()
         if existing_user:
-            lang = session.get("lang", "en")
             flash("Email already registered!")
             return redirect(url_for('login'))
 
-        farmer = Farmer(name=name, state=state, email=email, phone=phone)
+        farmer = Farmer(name=name, state=state, email=email, phone=phone,
+                        password_hash=generate_password_hash(password))
         db.session.add(farmer)
         db.session.commit()
 
+        session.clear()
+        session.permanent = True
+        session["_csrf_token"] = token_urlsafe(32)
         session['user_email'] = email
         return redirect(url_for('dashboard'))
 
     return render_template("register.html")
 #--------------------Login-------------------#
 @app.route('/login', methods=['GET','POST'])
+@limiter.limit("8 per 5 minutes")
 def login():
     if request.method == 'POST':
-        email = request.form['email'].strip()
-        phone = request.form['phone'].strip()
+        email = request.form.get('email', '').strip().lower()
+        password = request.form.get('password', '')
+        phone = request.form.get('phone', '').strip()
+        user = Farmer.query.filter_by(email=email).first() if email else None
+        authenticated = bool(user and user.password_hash and password
+                             and check_password_hash(user.password_hash, password))
 
-        user = Farmer.query.filter_by(email=email, phone=phone).first()
+        # Existing pre-password accounts can set their first password once
+        # using their previously required email and phone credentials.
+        if user and not user.password_hash and phone and hmac.compare_digest(user.phone, phone):
+            if 12 <= len(password) <= 128:
+                user.password_hash = generate_password_hash(password)
+                db.session.commit()
+                authenticated = True
 
-        if user:
+        if authenticated:
+            session.clear()
+            session.permanent = True
+            session["_csrf_token"] = token_urlsafe(32)
             session['user_email'] = email
             return redirect(url_for('dashboard'))
         else:
-            lang = session.get("lang", "en")
-            flash("Invalid email or phone!")
+            flash("Invalid sign-in details. Existing accounts may need to set a password using their registered phone number.")
             return redirect(url_for('login'))
 
     return render_template('login.html')
+
+
+@app.route("/forgot-password", methods=["GET", "POST"])
+@limiter.limit("5 per hour")
+def forgot_password():
+    if request.method == "POST":
+        email = request.form.get("email", "").strip().lower()
+        # Always show the same response to prevent account enumeration.
+        if re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email) and len(email) <= 100:
+            farmer = Farmer.query.filter_by(email=email).first()
+            if farmer and farmer.password_hash:
+                mail_host = os.environ.get("SMTP_HOST")
+                mail_from = os.environ.get("SMTP_FROM")
+                if not mail_host or not mail_from:
+                    app.logger.error("Password reset requested but SMTP_HOST/SMTP_FROM are not configured.")
+                else:
+                    serializer = URLSafeTimedSerializer(app.secret_key, salt="agrismart-password-reset-v1")
+                    token = serializer.dumps({"email": farmer.email, "password_hash": farmer.password_hash})
+                    reset_path = url_for("reset_password", token=token, _external=False)
+                    reset_origin = PUBLIC_BASE_URL if IS_PRODUCTION else request.host_url.rstrip("/")
+                    reset_url = reset_origin + reset_path
+                    message = EmailMessage()
+                    message["Subject"] = "Reset your AgriSmart password"
+                    message["From"] = mail_from
+                    message["To"] = farmer.email
+                    message.set_content(f"Use this link within 30 minutes to set a new AgriSmart password:\n\n{reset_url}\n\nIf you did not request this, ignore this email.")
+                    try:
+                        with smtplib.SMTP(mail_host, int(os.environ.get("SMTP_PORT", "587")), timeout=10) as smtp:
+                            smtp.starttls()
+                            smtp_user = os.environ.get("SMTP_USER", "")
+                            if smtp_user:
+                                smtp.login(smtp_user, os.environ.get("SMTP_PASSWORD", ""))
+                            smtp.send_message(message)
+                    except (OSError, smtplib.SMTPException, ValueError):
+                        app.logger.exception("Could not deliver password reset email.")
+        flash("If that account is eligible, password reset instructions will arrive by email.")
+        return redirect(url_for("login"))
+    return render_template("forgot_password.html")
+
+
+@app.route("/reset-password/<token>", methods=["GET", "POST"])
+@limiter.limit("10 per hour")
+def reset_password(token):
+    serializer = URLSafeTimedSerializer(app.secret_key, salt="agrismart-password-reset-v1")
+    try:
+        payload = serializer.loads(token, max_age=1800)
+        email = payload.get("email", "")
+        expected_hash = payload.get("password_hash", "")
+    except (BadSignature, SignatureExpired):
+        flash("That password reset link is invalid or expired. Request a new one.")
+        return redirect(url_for("forgot_password"))
+    farmer = Farmer.query.filter_by(email=email).first()
+    if not farmer or not farmer.password_hash or not hmac.compare_digest(farmer.password_hash, expected_hash):
+        flash("That password reset link is invalid or expired. Request a new one.")
+        return redirect(url_for("forgot_password"))
+    if request.method == "POST":
+        password = request.form.get("password", "")
+        if not 12 <= len(password) <= 128:
+            flash("Choose a password between 12 and 128 characters.")
+            return render_template("reset_password.html", token=token)
+        farmer.password_hash = generate_password_hash(password)
+        db.session.commit()
+        flash("Password updated. Sign in with your new password.")
+        return redirect(url_for("login"))
+    return render_template("reset_password.html", token=token)
 #------------------Logout-------------------#
-@app.route('/logout')
+@app.route('/logout', methods=['POST'])
 def logout():
-    session.pop('user_email', None)
+    session.clear()
     return redirect(url_for('welcome'))
 #----------------Dashboard-----------------#
 @app.route("/dashboard")
@@ -1163,15 +1375,21 @@ def dashboard():
         return redirect(url_for('login'))
 
     user = Farmer.query.filter_by(email=session['user_email']).first()
-    return render_template("dashboard.html", user=user)
+    return render_template("agri_feature.html", page="home", user=user)
 
 # ---------------- Disease Detector ----------------
 
 @app.route("/disease", methods=["GET", "POST"])
+@limiter.limit("12 per 5 minutes")
 def disease():
     def render_disease_page(**context):
         context["supported_diseases"] = supported_disease_classes()
-        return render_template("disease.html", **context)
+        if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+            if context.get("error"):
+                return jsonify({"error": context["error"]}), 400
+            diagnosis = context.get("diagnosis") or {}
+            return jsonify({"diagnosis": diagnosis, "image_url": url_for("disease_upload", filename=context["image_name"]) if context.get("image_name") else None})
+        return render_template("agri_feature.html", page="disease", **context)
 
     if request.method == "POST":
         if "image" not in request.files:
@@ -1193,8 +1411,16 @@ def disease():
                     return render_disease_page(error="Image dimensions are too large. Please use a smaller photo.")
                 uploaded = ImageOps.exif_transpose(uploaded).convert("RGB")
                 filename = f"leaf-{uuid4().hex}.jpg"
-                upload_folder = os.path.join(app.root_path, "static", "uploads")
+                upload_folder = os.path.join(app.instance_path, "private_uploads")
                 os.makedirs(upload_folder, exist_ok=True)
+                cutoff = datetime.now().timestamp() - 24 * 60 * 60
+                for old_name in os.listdir(upload_folder):
+                    old_path = os.path.join(upload_folder, old_name)
+                    if re.fullmatch(r"leaf-[0-9a-f]{32}\.jpg", old_name) and os.path.isfile(old_path) and os.path.getmtime(old_path) < cutoff:
+                        try:
+                            os.remove(old_path)
+                        except OSError:
+                            app.logger.info("Could not remove an expired private disease upload.")
                 img_path = os.path.join(upload_folder, filename)
                 uploaded.save(img_path, format="JPEG", quality=92, optimize=True)
         except (UnidentifiedImageError, Image.DecompressionBombError, OSError, ValueError):
@@ -1206,18 +1432,29 @@ def disease():
             app.logger.exception("Disease prediction failed")
             return render_disease_page(error="The disease detector could not analyze this image. Please try another clear leaf photo.")
 
-        return render_disease_page(diagnosis=diagnosis, image=f"uploads/{filename}")
+        return render_disease_page(diagnosis=diagnosis, image_name=filename)
 
     return render_disease_page()
+
+@app.route("/private-uploads/<filename>")
+def disease_upload(filename):
+    if not re.fullmatch(r"leaf-[0-9a-f]{32}\.jpg", filename):
+        return jsonify({"error": "Image not found."}), 404
+    upload_folder = os.path.join(app.instance_path, "private_uploads")
+    response = send_from_directory(upload_folder, filename, mimetype="image/jpeg", max_age=0)
+    response.headers["Cache-Control"] = "private, no-store"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
 
 # ---------------- Market ----------------
 
 @app.route("/market")
 def market():
-    return render_template("market.html", body_class="market-page")
+    return render_template("agri_feature.html", page="markets")
 
 
 @app.route("/api/nearby-markets", methods=["POST"])
+@limiter.limit("20 per 5 minutes")
 def nearby_markets():
     payload = request.get_json(silent=True) or {}
     try:
@@ -1234,19 +1471,16 @@ def nearby_markets():
     try:
         radius_km = float(payload.get("radius_km", 15))
     except (TypeError, ValueError):
-        return jsonify({"error": "Enter a search radius from 1 to 100 km."}), 400
-    if not math.isfinite(radius_km) or not 1 <= radius_km <= 100:
-        return jsonify({"error": "Enter a search radius from 1 to 100 km."}), 400
-    radius_m = round(radius_km * 1000)
-    query = f"""[out:json][timeout:20];
-(
-  nwr(around:{radius_m},{latitude},{longitude})["amenity"="marketplace"];
-  nwr(around:{radius_m},{latitude},{longitude})["marketplace"];
-  nwr(around:{radius_m},{latitude},{longitude})["shop"~"^(farm|agrarian|wholesale|greengrocer|market)$"];
-);
-out center tags;"""
+        return jsonify({"error": "Enter a search radius from 1 to 1,000 km."}), 400
+    if not math.isfinite(radius_km) or not 1 <= radius_km <= 1000:
+        return jsonify({"error": "Enter a search radius from 1 to 1,000 km."}), 400
+    search_radii = [radius_km]
+    if radius_km > 100:
+        # Keep the known nearby set even if a large Overpass circle is incomplete.
+        search_radii.append(100)
 
-    elements = None
+    elements = []
+    got_valid_response = False
     # Prefer the Asia extract, which is closer to this India-focused app and
     # does not depend on the currently overloaded main public endpoint.
     endpoints = (
@@ -1254,23 +1488,40 @@ out center tags;"""
         "https://ovp.dresel.systems/api/interpreter",
         "https://overpass-api.de/api/interpreter",
     )
-    for endpoint in endpoints:
-        try:
-            response = requests.post(
-                endpoint,
-                data={"data": query},
-                headers={"User-Agent": "SmartFarmerAssistant/1.0 (nearby-market search)"},
-                timeout=(3, 22)
-            )
-            response.raise_for_status()
-            overpass_data = response.json()
-            candidate = overpass_data.get("elements", []) if isinstance(overpass_data, dict) else []
-            elements = candidate if isinstance(candidate, list) else []
-            break
-        except (requests.RequestException, ValueError) as error:
-            app.logger.warning("Market lookup endpoint failed (%s): %s", endpoint, type(error).__name__)
+    for search_radius in search_radii:
+        radius_m = round(search_radius * 1000)
+        query = f"""[out:json][timeout:20];
+(
+  nwr(around:{radius_m},{latitude},{longitude})["amenity"="marketplace"];
+  nwr(around:{radius_m},{latitude},{longitude})["marketplace"];
+  nwr(around:{radius_m},{latitude},{longitude})["shop"~"^(farm|agrarian|wholesale|greengrocer|market)$"];
+);
+out center tags;"""
+        for endpoint in endpoints:
+            try:
+                response = requests.post(
+                    endpoint,
+                    data={"data": query},
+                    headers={"User-Agent": "SmartFarmerAssistant/1.0 (nearby-market search)"},
+                    timeout=(3, 22)
+                )
+                response.raise_for_status()
+                overpass_data = response.json()
+                if not isinstance(overpass_data, dict) or overpass_data.get("remark"):
+                    raise ValueError("Overpass returned an incomplete result")
+                candidate = overpass_data.get("elements", [])
+                if not isinstance(candidate, list):
+                    raise ValueError("Overpass returned invalid results")
+                got_valid_response = True
+                elements.extend(candidate)
+                # An empty response may reflect an endpoint's regional coverage;
+                # try the next source before treating the radius as empty.
+                if candidate:
+                    break
+            except (requests.RequestException, ValueError) as error:
+                app.logger.warning("Market lookup endpoint failed (%s): %s", endpoint, type(error).__name__)
 
-    if elements is None:
+    if not got_valid_response:
         map_url = f"https://www.openstreetmap.org/#map=14/{latitude}/{longitude}"
         return jsonify({
             "error": "The nearby search service is busy right now. Open the map at your location or try again in a minute.",
@@ -1318,15 +1569,17 @@ out center tags;"""
         })
 
     found.sort(key=lambda item: item["distance_km"])
-    return jsonify({"markets": found[:30], "radius_km": radius_km, "count": len(found[:30])})
+    return jsonify({"markets": found, "radius_km": radius_km, "count": len(found)})
 #---------------prices---------------------
 
 @app.route("/prices")
 def prices():
-    return render_template("prices.html", crop_names=CSV_CROPS, states=CSV_PRICE_STATES, body_class="prices-page")
+    return render_template("agri_feature.html", page="prices", crop_names=CSV_CROPS, states=CSV_PRICE_STATES)
 
 
 @app.route("/api/market-prices/catalog")
+@limiter.limit("30 per 5 minutes")
+@cache.cached(timeout=300, query_string=True)
 def market_price_catalog():
     state = request.args.get("state", "").strip()
     params = {"limit": 1000}
@@ -1382,13 +1635,38 @@ def market_price_catalog():
     })
 
 
-@app.route("/api/market-prices/quotes")
 @app.route("/get-price")
+@app.route("/api/market-prices/quotes")
+@limiter.limit("30 per 5 minutes")
+@cache.cached(timeout=300, query_string=True)
 def market_price_quotes():
     commodity = (request.args.get("commodity") or request.args.get("crop") or "").strip()
     state = request.args.get("state", "").strip()
     if not commodity or len(commodity) > 120:
         return jsonify({"error": "Choose a crop from the list."}), 400
+
+    # The translated AgriSmart UI lets farmers type crop and state names in
+    # their selected language. The mandi provider accepts English names.
+    if session.get("lang", "en") != "en":
+        try:
+            values_to_translate = [commodity, state] if state else [commodity]
+            with _ui_translation_lock:
+                translated = [
+                    _ui_translation_translator.translate(value, dest="en")
+                    for value in values_to_translate
+                ]
+            commodity = translated[0].text.strip() or commodity
+            if state and len(translated) > 1:
+                state = translated[1].text.strip() or state
+        except Exception as error:
+            app.logger.info("Could not normalize localized mandi search (%s).", type(error).__name__)
+
+    crop_match = next((name for name in CSV_CROPS if name.casefold() == commodity.casefold()), None)
+    if crop_match:
+        commodity = crop_match
+    state_match = next((name for name in CSV_PRICE_STATES if name.casefold() == state.casefold()), None)
+    if state_match:
+        state = state_match
 
     params = {"commodity": commodity, "limit": 1000}
     if state:
@@ -1604,8 +1882,8 @@ def get_scheme_catalog():
 def schemes():
     central_schemes, state_schemes = get_scheme_catalog()
     return render_template(
-        "schemes.html", central_schemes=central_schemes,
-        state_schemes=state_schemes, body_class="schemes-page"
+        "agri_feature.html", page="schemes", central_schemes=central_schemes,
+        state_schemes=state_schemes
     )
 
 
@@ -1614,9 +1892,34 @@ def schemes():
 
 @app.route("/weather")
 def weather():
-    return render_template("weather.html")
+    return render_template("agri_feature.html", page="weather")
+
+@app.route("/api/weather-news")
+@limiter.limit("10 per 5 minutes")
+def weather_news():
+    api_key = os.environ.get("NEWS_API_KEY")
+    if not api_key:
+        return jsonify({"articles": [], "error": "Weather news is not configured."}), 503
+    try:
+        response = requests.get(
+            "https://newsapi.org/v2/everything",
+            params={"q": "weather", "language": "en", "pageSize": 6, "apiKey": api_key},
+            timeout=(3, 10),
+        )
+        response.raise_for_status()
+        payload = response.json()
+        articles = payload.get("articles", []) if isinstance(payload, dict) else []
+        return jsonify({"articles": [
+            {key: article.get(key) for key in ("title", "url", "urlToImage", "source", "publishedAt", "description")}
+            for article in articles if isinstance(article, dict)
+        ]})
+    except (requests.RequestException, ValueError) as error:
+        app.logger.warning("Weather news request failed (%s).", type(error).__name__)
+        return jsonify({"articles": [], "error": "Weather news is temporarily unavailable."}), 503
 
 @app.route("/get-weather")
+@limiter.limit("30 per 5 minutes")
+@cache.cached(timeout=300, query_string=True)
 def get_weather_api():
     try:
         latitude = request.args.get("lat", type=float)
@@ -1632,6 +1935,34 @@ def get_weather_api():
             if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
                 return jsonify({"error": "Invalid coordinates."}), 400
             location = {"latitude": latitude, "longitude": longitude, "name": "Your location"}
+            try:
+                reverse_response = requests.get(
+                    "https://nominatim.openstreetmap.org/reverse",
+                    params={
+                        "lat": latitude,
+                        "lon": longitude,
+                        "format": "jsonv2",
+                        "zoom": 10,
+                        "addressdetails": 1,
+                    },
+                    headers={"User-Agent": "AgriSmart/1.0 (weather location lookup)"},
+                    timeout=(3, 8),
+                )
+                reverse_response.raise_for_status()
+                address = reverse_response.json().get("address", {})
+                locality = next((address.get(key) for key in (
+                    "village", "hamlet", "town", "city", "municipality", "suburb", "county"
+                ) if address.get(key)), None)
+                district = address.get("state_district") or address.get("county")
+                state_name = address.get("state")
+                location_name = ", ".join(dict.fromkeys(
+                    part for part in (locality, district, state_name) if part
+                )) or location_name
+            except (requests.RequestException, ValueError, TypeError, AttributeError):
+                # Weather lookup should still work if reverse geocoding is unavailable.
+                pass
+            if not location_name:
+                location_name = "Your location"
         else:
             if not city:
                 return jsonify({"error": "Enter a place or share your location."}), 400
@@ -1696,6 +2027,8 @@ def get_weather_api():
             "latitude": location["latitude"],
             "longitude": location["longitude"],
             "current": "temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m",
+            "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum",
+            "forecast_days": 7,
             "temperature_unit": "celsius",
             "wind_speed_unit": "kmh",
             "timezone": "auto"
@@ -1717,6 +2050,17 @@ def get_weather_api():
             85: "Snow showers", 86: "Heavy snow showers", 95: "Thunderstorm",
             96: "Thunderstorm with hail", 99: "Thunderstorm with heavy hail"
         }
+        daily = payload.get("daily", {})
+        forecast = []
+        for index, forecast_date in enumerate(daily.get("time", [])):
+            forecast.append({
+                "date": forecast_date,
+                "condition": conditions.get((daily.get("weather_code") or [None] * 7)[index], "Weather conditions unavailable"),
+                "high_c": (daily.get("temperature_2m_max") or [None] * 7)[index],
+                "low_c": (daily.get("temperature_2m_min") or [None] * 7)[index],
+                "rain_chance_pct": (daily.get("precipitation_probability_max") or [None] * 7)[index],
+                "rain_mm": (daily.get("precipitation_sum") or [None] * 7)[index],
+            })
         return jsonify({
             "city": location_name,
             "temp": current.get("temperature_2m"),
@@ -1728,7 +2072,8 @@ def get_weather_api():
             "observed_at": current.get("time"),
             "timezone": payload.get("timezone", "UTC"),
             "fallback_used": fallback_used,
-            "source": "Open-Meteo"
+            "source": "Open-Meteo",
+            "forecast": forecast,
         })
     except requests.RequestException:
         return jsonify({"error": "Weather service is temporarily unavailable. Please try again."}), 503
@@ -1739,9 +2084,10 @@ def get_weather_api():
 
 @app.route("/farmer-ai")
 def farmer_ai():
-    return render_template("farmer_ai.html")
+    return render_template("agri_feature.html", page="assistant")
 
 @app.route("/chat", methods=["POST"])
+@limiter.limit("30 per 5 minutes")
 def chat():
     data = request.get_json(silent=True) or {}
     user_msg = str(data.get("message", "")).strip()
@@ -1763,9 +2109,11 @@ def chat():
 @app.route("/soil")
 def soil():
     soil_profiles = df_soil.to_dict(orient="records")
-    return render_template("soil.html", soil_profiles=soil_profiles, body_class="soil-page")
+    return render_template("agri_feature.html", page="soil", soil_profiles=soil_profiles)
 
 @app.route("/get-soil")
+@limiter.limit("60 per 5 minutes")
+@cache.cached(timeout=3600, query_string=True)
 def get_soil():
     soil_type = request.args.get("soil", "").strip()
     result = df_soil[df_soil["soil_type"] == soil_type]
@@ -1779,16 +2127,20 @@ def get_soil():
 
 @app.route("/calendar")
 def calendar():
-    return render_template("calendar.html")
+    return render_template("agri_feature.html", page="calendar")
 
 @app.route("/get-calendar")
+@limiter.limit("30 per 5 minutes")
+@cache.cached(timeout=3600, query_string=True)
 def get_calendar():
     state = request.args.get("state", "").strip()
+    district = request.args.get("district", "").strip()[:100]
+    crop_requested = request.args.get("crop", "").strip()[:100]
     if not state:
         return jsonify({"error": "Select a state to view its calendar."}), 400
 
     try:
-        df_cal = pd.read_csv("data/farming_calendar.csv")
+        df_cal = pd.read_csv(os.path.join(DATA_DIR, "farming_calendar.csv"))
         result = df_cal[(df_cal["state"] == state) & (df_cal["season"].str.lower() != "season")]
         result = result.drop_duplicates(subset=["state", "season"], keep="last")
         if result.empty:
@@ -1867,7 +2219,7 @@ def get_calendar():
                 if month in months_in_window(season.get(field)):
                     active.append(label)
             stage = " and ".join(active) if active else "Crop growth and field care"
-            crops = crop_examples.get(state, {}).get(season["season"], common_crops.get(season["season"], "locally recommended crops"))
+            crops = crop_requested or crop_examples.get(state, {}).get(season["season"], common_crops.get(season["season"], "locally recommended crops"))
             tasks = [task for period in (active or ["Crop growth and field care"]) for task in task_guidance[period]]
             seasons.append({
                 **season,
@@ -1880,11 +2232,24 @@ def get_calendar():
                     "Confirm varieties, seed rates and fertilizer doses with your soil test and nearest Krishi Vigyan Kendra (KVK)."
                 ]
             })
-        return jsonify({"state": state, "month": now.strftime("%B"), "seasons": seasons})
+        return jsonify({
+            "state": state,
+            "district": district,
+            "crop": crop_requested,
+            "month": now.strftime("%B"),
+            "seasons": seasons,
+            "guidance_scope": "State-level seasonal guide. District and crop inputs personalize the display only; timing is not a district forecast.",
+        })
     except (OSError, ValueError, KeyError):
         app.logger.exception("Could not build farmer calendar for %s", state)
         return jsonify({"error": "Calendar information is temporarily unavailable."}), 500
 # ---------------- Run ----------------
 
 if __name__ == "__main__":
-    app.run(debug=True)  
+    # Keep local startup predictable: no interactive debugger or duplicate
+    # model loading from the development reloader.
+    # Werkzeug's INFO access log is noisy for local use; application warnings
+    # and errors remain visible through Flask's own logger.
+    logging.getLogger("werkzeug").setLevel(logging.ERROR)
+    print("AgriSmart is available at http://127.0.0.1:5000", flush=True)
+    app.run(host="127.0.0.1", debug=False, use_reloader=False)
