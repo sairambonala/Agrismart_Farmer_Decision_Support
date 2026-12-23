@@ -28,7 +28,7 @@ Review date: 2026-12-23 (disease model & error-handling update)
 - Python 3.11 Flask `test_client()` smoke checks passed for all feature pages, `/dashboard` unauthenticated redirect (`302`), missing-CSRF rejection (`400` JSON on `/disease`), `POST /disease` screening, `POST /chat`, `/get-calendar`, and `/api/market-prices/catalog`. Disease detector accuracy and abstention behavior were verified locally on the 26 bundled PlantVillage reference images and the 234-image PlantDoc `test/` split. Live production Redis, SMTP, and external APIs were not tested in this run.
 - Historical secrets require provider revocation. Git history rewriting alone does not invalidate credentials and may disrupt collaborators.
 
-## 28-point pre-launch security checklist
+## Security Measures Performed
 
 1. **Proper authentication** — Implemented: email/password login and registration with session management.
 2. **Hide API keys** — Implemented in current code (`NEWS_API_KEY` and SMTP credentials read from environment variables; browser key removed).
