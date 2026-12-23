@@ -39,9 +39,16 @@ warnings.filterwarnings(
     category=FutureWarning,
     module=r"huggingface_hub\.file_download",
 )
+warnings.filterwarnings(
+    "ignore",
+    category=FutureWarning,
+    module=r"google\.api_core\._python_version_support",
+)
 from predict_disease import predict_disease, supported_disease_classes
 from PIL import Image, ImageOps, UnidentifiedImageError
-from sentence_transformers import SentenceTransformer
+import contextlib
+with open(os.devnull, "w", encoding="utf-8") as _devnull, contextlib.redirect_stderr(_devnull):
+    from sentence_transformers import SentenceTransformer
 from utils.translator import translate_text
 
 
@@ -2281,5 +2288,7 @@ if __name__ == "__main__":
     # Werkzeug's INFO access log is noisy for local use; application warnings
     # and errors remain visible through Flask's own logger.
     logging.getLogger("werkzeug").setLevel(logging.ERROR)
-    print("AgriSmart is available at http://127.0.0.1:5000", flush=True)
+    print("\n" + "=" * 54)
+    print("  AgriSmart is live at: \033[1;92mhttp://127.0.0.1:5000\033[0m")
+    print("=" * 54 + "\n", flush=True)
     app.run(host="127.0.0.1", debug=False, use_reloader=False)
