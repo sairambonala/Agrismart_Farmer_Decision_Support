@@ -1,13 +1,14 @@
 # AgriSmart security review
 
-Review date: 2026-12-21 (implementation update)
+Review date: 2026-12-23 (disease model & error-handling update)
 
 ## Implemented protections
 
 - Flask session signing now uses `FLASK_SECRET_KEY`; production startup fails when it is absent. Production also requires an HTTPS `PUBLIC_BASE_URL` and redirects insecure requests.
 - Session cookies are HttpOnly, SameSite=Lax, and Secure in production. Non-static responses use `private, no-store`.
 - Passwords are stored with Werkzeug's password hashing. Registration validates required values and enforces password length. Legacy accounts without a password hash can set one using their registered email and phone, then use password login.
-- State-changing requests require a session CSRF token. Login, registration, detector, chat, market, and other API endpoints have process-local rate limits.
+- State-changing requests require a session CSRF token. Login, registration, detector (`60 per 5 minutes` on `/disease`), chat, market, and other API endpoints have rate limits. AJAX and `/api/` requests return structured JSON error responses for `413`, `429`, and unhandled `500` errors instead of HTML error pages or stack traces.
+- Disease inference runs locally on CPU via ONNX Runtime using `models/crop_disease_convnext_tiny.onnx` (int8-quantized ConvNeXt-Tiny, 38 classes) with 3-view TTA and an abstention gate (`confidence >= 0.50` and `view_agreement >= 2`).
 - Uploads are capped at 13 MB. New detector images are stored under Flask's private instance directory and served through a filename-restricted route. Existing `static/uploads/leaf-*.jpg` files are blocked from direct serving and ignored by Git; they were left in place.
 - Browser news API credentials were removed from the template. The browser calls a same-origin server endpoint, which reads `NEWS_API_KEY` from the environment.
 - Added basic CSP, frame, MIME sniffing, referrer, permissions, and production HSTS headers.
@@ -31,7 +32,7 @@ Review date: 2026-12-21 (implementation update)
 
 ## Checks performed
 
-- Python syntax compilation passed for `app.py`, `predict_disease.py`, and `test_model.py`.
+- Python syntax compilation passed for `app.py`, `predict_disease.py`, `test_model.py`, and `utils/translator.py`.
 - Searched routes, database access, upload paths, and Git history for relevant security patterns and the previously exposed news credential.
-- Python compilation and JavaScript syntax checks passed. Python 3.11 Flask test-client smoke checks passed for all feature pages, representative endpoints with mocked external services, and registration/login/password reset with mocked SMTP. Direct and Flask endpoint checks confirmed Tamil, Kannada, and Malayalam translation using the restored synchronous client. Live production Redis and SMTP were not tested.
+- Python 3.11 Flask `test_client()` smoke checks passed for all feature pages, `/dashboard` unauthenticated redirect (`302`), missing-CSRF rejection (`400` JSON on `/disease`), `POST /disease` screening, `POST /chat`, `/get-calendar`, and `/api/market-prices/catalog`. Disease detector accuracy and abstention behavior were verified locally on the 26 bundled PlantVillage reference images and the 234-image PlantDoc `test/` split. Live production Redis, SMTP, and external APIs were not tested in this run.
 - Historical secrets require provider revocation. Git history rewriting alone does not invalidate credentials and may disrupt collaborators.
