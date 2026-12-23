@@ -1,5 +1,9 @@
 # AgriSmart System Architecture
 
+![AgriSmart System Architecture](agrismart-architecture.png)
+
+Download: [agrismart-architecture.pdf](agrismart-architecture.pdf)
+
 This diagram describes the Flask application currently in this repository. The standalone `frontend-preview/` and `frontend-redesign/` prototypes are not part of the running application.
 
 ```mermaid
