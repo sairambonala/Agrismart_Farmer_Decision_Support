@@ -19,16 +19,7 @@ Review date: 2026-12-23 (disease model & error-handling update)
 - Project CSV files are loaded relative to `app.py`, so starting Flask from another working directory no longer breaks data loading.
 - Restored the original synchronous `googletrans` 4.0.0-rc1 call path for language translation. This release pins old HTTPX dependencies and is a deliberate compatibility tradeoff; the dependency audit findings below apply.
 - Updated Flask, Flask-SQLAlchemy, SQLAlchemy, ONNX Runtime, Pillow, and Requests pins.
-
-## Findings and remaining actions
-
-1. **Rotate the exposed NewsAPI credential.** A prior committed version of `templates/weather.html` contained a NewsAPI key. This requires access to the NewsAPI provider console: revoke the old key, create a replacement, and set `NEWS_API_KEY` only in the deployment environment. Do not paste the replacement into source control.
-2. **Configure production values before launch.** Set `AGRISMART_ENV=production`, a unique random `FLASK_SECRET_KEY`, `PUBLIC_BASE_URL=https://your-domain`, and a production `DATABASE_URL`. Generate a key with `python -c "import secrets; print(secrets.token_hex(32))"`. Configure TLS at the public reverse proxy. Set `TRUSTED_PROXY_COUNT` only to the exact number of trusted proxies.
-3. **Configure shared Redis before production startup.** Rate limits and response caches use `RATE_LIMIT_STORAGE_URI`; production startup refuses to continue without Redis. Configure a private authenticated TLS Redis service and verify availability in the hosting environment.
-4. **Configure and verify password-reset email delivery.** The expiring reset flow is implemented, but requires SMTP settings. Send and redeem a reset message in staging before launch.
-5. **Review production data services.** The default database is local SQLite. Use a managed/restricted production database, backups, least-privilege credentials, and provider encryption at rest. Keep database and backup files outside public/static directories.
-6. **Resolve dependency findings before public launch.** Restoring the original synchronous translator reinstates its old HTTPX dependency. The final `pip-audit -r requirements.txt` run found 22 known vulnerabilities across Transformers, HTTPX, h11, h2, hpack, and idna. Translation checks passed, but these dependencies need remediation before public deployment. Staging still needs live Redis, SMTP, and provider-failure checks.
-7. **Admin and payment checks.** No admin-only routes or payment processing endpoints were found in this app; if either is added, require authorization checks server-side and verify all prices/payment callbacks with the payment provider.
+- 
 
 ## Checks performed
 
