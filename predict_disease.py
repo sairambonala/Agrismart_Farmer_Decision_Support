@@ -10,9 +10,9 @@ from PIL import Image, ImageOps
 
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-MODEL_PATH = os.path.join(BASE_DIR, "models", "plant_disease_vit_int8.onnx")
+MODEL_PATH = os.path.join(BASE_DIR, "models", "crop_disease_convnext_tiny.onnx")
 LABEL_PATH = os.path.join(BASE_DIR, "models", "class_indices.json")
-CONFIDENCE_THRESHOLD = 0.55
+CONFIDENCE_THRESHOLD = 0.50
 IMAGE_SIZE = 224
 RESIZE_SHORT_EDGE = 256
 MEAN = np.asarray([0.485, 0.456, 0.406], dtype=np.float32)

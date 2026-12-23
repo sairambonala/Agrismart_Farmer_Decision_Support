@@ -23,7 +23,7 @@ The current application UI is rendered by `templates/agri_feature.html` and uses
 - Internet access for first-time chatbot model download and external weather, translation, news, and market services
 - A NewsAPI key only if weather news is required
 
-The disease model and label file are bundled at `models/plant_disease_vit_int8.onnx` and `models/class_indices.json`. Disease inference runs locally with ONNX Runtime. `models/repaired_model.h5` is a legacy artifact and is not used by the current application.
+The disease model and label file are bundled at `models/crop_disease_convnext_tiny.onnx` and `models/class_indices.json`. Disease inference runs locally with ONNX Runtime. `models/plant_disease_vit_int8.onnx` and `models/repaired_model.h5` are legacy artifacts and are not used by the current application.
 
 ## Local setup
 

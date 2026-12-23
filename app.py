@@ -734,6 +734,36 @@ def add_security_headers(response):
         response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
     return response
 
+
+def _wants_json_error():
+    return (
+        request.headers.get("X-Requested-With") == "XMLHttpRequest"
+        or request.path.startswith("/api/")
+        or request.accept_mimetypes.best == "application/json"
+    )
+
+
+@app.errorhandler(413)
+def handle_payload_too_large(error):
+    if _wants_json_error():
+        return jsonify({"error": "Image is too large. Please use an image under 12 MB."}), 413
+    return "Request entity too large.", 413
+
+
+@app.errorhandler(429)
+def handle_rate_limit_exceeded(error):
+    if _wants_json_error():
+        return jsonify({"error": "Too many requests. Please wait a moment and try again."}), 429
+    return "Too many requests. Please wait a moment and try again.", 429
+
+
+@app.errorhandler(500)
+def handle_internal_server_error(error):
+    app.logger.exception("Unhandled server error on %s", request.path)
+    if _wants_json_error():
+        return jsonify({"error": "An unexpected server error occurred. Please try again."}), 500
+    return "An unexpected server error occurred.", 500
+
 # ✅ Inject language globally
 @app.context_processor
 def inject_globals():
@@ -1380,7 +1410,7 @@ def dashboard():
 # ---------------- Disease Detector ----------------
 
 @app.route("/disease", methods=["GET", "POST"])
-@limiter.limit("12 per 5 minutes")
+@limiter.limit("60 per 5 minutes")
 def disease():
     def render_disease_page(**context):
         context["supported_diseases"] = supported_disease_classes()

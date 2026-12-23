@@ -28,7 +28,7 @@ flowchart TB
         Soil[(soil_data.csv)]
         Crops[(market_prices.csv<br/>crop catalogue)]
         Knowledge[(agriculture_knowledge.json)]
-        ONNX[(ONNX disease model<br/>models/plant_disease_vit_int8.onnx<br/>class_indices.json)]
+        ONNX[(ONNX disease model<br/>models/crop_disease_convnext_tiny.onnx<br/>class_indices.json)]
         Uploads[(Private uploaded leaf images)]
     end
 
